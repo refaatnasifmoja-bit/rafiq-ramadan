@@ -1376,6 +1376,15 @@ const SAHABA_REC = {
         });
         const { data } = await this.client.auth.getSession();
         this.user = data && data.session ? data.session.user : null;
+        /* دخول مجهول: كل واحد يفتح التطبيق يبقى له حساب من غير إيميل،
+           والاسم بس هو اللي بيطلبه بعدين للترتيب. لو الخاصية مقفولة،
+           بيرجع لشاشة الإيميل زي الأول. */
+        if (!this.user && typeof this.client.auth.signInAnonymously === 'function') {
+          try {
+            const anon = await this.client.auth.signInAnonymously();
+            if (anon && anon.data && anon.data.user) this.user = anon.data.user;
+          } catch (e) { console.warn('anon sign-in', e && e.message); }
+        }
         this.client.auth.onAuthStateChange((evt, session) => {
           this.user = session ? session.user : null;
           this.emit();
@@ -1632,6 +1641,17 @@ const SAHABA_REC = {
       this.data.dailyQuiz[String(day)] = rec;
       this.saveCache();
       this.emit();
+    },
+    /* ---------- الاختبار الشامل ---------- */
+    finalExamOf() { return this.data.finalExam || null; },
+    saveFinalExam(rec) {
+      const prev = this.data.finalExam;
+      /* بنحفظ الأعلى — إعادة الاختبار ما تنقصش الدرجة */
+      if (prev && Number(prev.score) > Number(rec.score)) return prev;
+      this.data.finalExam = rec;
+      this.saveCache();
+      this.emit();
+      return rec;
     },
     juzStanding() {
       const done = this.juzDone();
@@ -4523,6 +4543,7 @@ window.RC_SAHABA = [
       ['library', 'المكتبة', 'كتب مجانية عن الصحابة والسيرة النبوية', '📚'],
       ['daily', 'اختبار اليوم', '٥ أسئلة على جزء واحد + حديث اليوم', '✓'],
       ['board', 'الترتيب', 'مين جايب أعلى درجات', '★'],
+      ['final', 'الاختبار الشامل', '٥٠ سؤال على الـ٣٠ جزء — يوم ٣٠', '✧'],
       ['quiz', 'اختبر نفسك', '١٥ سؤال على كل جزء قريته', '✓'],
       ['stories', 'قصص', `${(window.RC_STORIES || []).length} قصة — قصة كل يوم`, '📖'],
       ['nights', 'العشر الأواخر وليلة القدر', nights.active ? `ليلة ${nights.night} — فاضل ${nights.left}` : 'بتفتح أول العشر الأواخر', '☾'],
@@ -6653,6 +6674,151 @@ window.RC_DUAS = {
     V._d = null;
     return intro(root, di);
   };
+
+  /* ============================================================
+     الاختبار الشامل: ٥٠ سؤال على الـ٣٠ جزء
+     بيفتح يوم ٣٠ من رمضان ويفضل مفتوح ٣ أيام بعده.
+     ============================================================ */
+  const finalInfo = () => {
+    const m = Logic.math(Store.plan(), Store.data.logs, UI.todayISO());
+    const dayIdx = Number(m.dayIdx) || 0;
+    const OPEN_FROM = 30, OPEN_TO = 33;
+    return {
+      unlocked: dayIdx >= OPEN_FROM && dayIdx <= OPEN_TO,
+      started: dayIdx >= OPEN_FROM,
+      dayIdx: dayIdx,
+      daysLeft: Math.max(0, OPEN_TO - dayIdx),
+      m: m
+    };
+  };
+
+  const finalQs = () => {
+    const out = [];
+    for (let i = 0; i < 50; i++) {
+      const j = Math.floor((i * 30) / 50) + 1;
+      const qs = bank(j);
+      if (!qs.length) continue;
+      out.push(qs[(i * 5 + 3) % qs.length]);
+    }
+    return out;
+  };
+
+  function finalIntro(root) {
+    const fi = finalInfo();
+    const done = Store.finalExamOf();
+    const qs = finalQs();
+    root.innerHTML = `
+      <div class="section-head"><h2>الاختبار الشامل</h2></div>
+      <div class="tiny muted" style="margin:-6px 2px 12px;line-height:1.8">${fi.unlocked
+        ? `مفتوح · ${UI.ar(qs.length)} سؤال على الـ٣٠ جزء${fi.daysLeft ? ' — فاضل ' + UI.ar(fi.daysLeft) + ' يوم ويقفل' : ''}`
+        : 'بيفتح يوم ٣٠ من رمضان ويفضل مفتوح ٣ أيام بعده'}</div>
+      ${done ? `
+        <section class="card">
+          <div class="card-title"><h2>درجتك</h2><span class="pill gold">شامل</span></div>
+          <div class="portion" style="font-size:26px">${UI.ar(done.score)} من ${UI.ar(done.total)}</div>
+          <div class="tiny muted" style="margin-top:6px">${UI.fmtDate(String(done.at || '').slice(0, 10))}</div>
+          <div class="row" style="gap:8px;margin-top:12px">
+            <button class="btn sm gold" id="f-review">شوف الإجابات</button>
+            <button class="btn sm ghost" id="f-retry">أعد الاختبار</button>
+          </div>
+        </section>` : ''}
+      <section class="card" style="margin-top:${done ? 12 : 0}px">
+        <div class="card-title"><h2>٥٠ سؤال</h2><span class="hint">من كل الأجزاء</span></div>
+        <div class="tiny muted">أسئلة من الجزء ١ للجزء ٣٠، نفس طريقة الاختبار اليومي: سؤال في كل مرة، وفي الآخر درجتك والإجابة الصح مع الآية.</div>
+        ${fi.unlocked
+          ? `<button class="btn gold block" id="f-start" style="margin-top:14px">ابدأ الاختبار الشامل</button>`
+          : `<div class="note" style="margin-top:14px"><b>لسه مقفول</b><span>بيفتح ${fi.started ? 'خلص وقته' : 'يوم ٣٠ من رمضان'}.</span></div>`}
+      </section>
+      <p class="tiny muted" style="margin:14px 2px 30px;line-height:1.85">درجته بتتضاف لمجموعك في الترتيب، وبتظهر لوحدها كمان: «الاختبار الشامل: X من ٥٠».</p>
+    `;
+    const st = root.querySelector('#f-start');
+    if (st) st.onclick = () => { V._f = { i: 0, ans: [] }; global.App.render(); };
+    const rv = root.querySelector('#f-review');
+    if (rv) rv.onclick = () => { V._f = { i: 50, ans: (done.answers || []).slice(), saved: true }; global.App.render(); };
+    const rt = root.querySelector('#f-retry');
+    if (rt) rt.onclick = () => { V._f = { i: 0, ans: [] }; global.App.render(); };
+  }
+
+  function finalQuestion(root) {
+    const st = V._f;
+    const qs = finalQs();
+    const q = qs[st.i];
+    if (!q) { st.i = qs.length; return finalResult(root); }
+    const chosen = st.ans[st.i];
+    root.innerHTML = `
+      <div class="section-head"><h2>الاختبار الشامل</h2><span class="tiny muted">سؤال ${UI.ar(st.i + 1)} من ${UI.ar(qs.length)}</span></div>
+      <div class="bar" style="margin-bottom:12px"><i style="width:${UI.pct(st.i, qs.length)}%"></i></div>
+      <section class="card">
+        <div style="font-size:15px;line-height:1.95;margin-bottom:14px">${UI.esc(q.q)}</div>
+        ${q.o.map((o, ix) => `
+          <button class="opt ${chosen === ix ? 'on' : ''}" data-ix="${ix}"
+            style="width:100%;text-align:right;margin-top:8px;padding:12px 14px;border-radius:14px;border:1px solid ${chosen === ix ? 'var(--gold)' : 'var(--line)'};background:${chosen === ix ? 'rgba(216,181,106,.14)' : 'transparent'};color:var(--text);font-family:inherit;font-size:13.5px;line-height:1.8">
+            ${UI.esc(o)}
+          </button>`).join('')}
+      </section>
+      <button class="btn gold block" id="f-next" style="margin-top:14px" ${chosen === undefined ? 'disabled' : ''}>
+        ${st.i + 1 === qs.length ? 'خلّص الاختبار' : 'التالي'}
+      </button>
+      <button class="btn ghost block" id="f-quit" style="margin-top:8px">اقفل الاختبار</button>
+      <div style="height:10px"></div>
+    `;
+    root.querySelectorAll('[data-ix]').forEach((b) => {
+      b.onclick = () => { st.ans[st.i] = Number(b.dataset.ix); global.App.render(); };
+    });
+    const nx = root.querySelector('#f-next');
+    if (chosen !== undefined) nx.onclick = () => { st.i += 1; global.App.render(); };
+    root.querySelector('#f-quit').onclick = () => { V._f = null; global.App.render(); };
+  }
+
+  function finalResult(root) {
+    const st = V._f;
+    const qs = finalQs();
+    let score = 0;
+    const rows = qs.map((q, i) => {
+      const ok = st.ans[i] === q.a;
+      if (ok) score++;
+      return { q: q, a: st.ans[i], ok: ok };
+    });
+    const total = qs.length;
+    if (!st.saved) {
+      st.saved = true;
+      Store.saveFinalExam({ score: score, total: total, answers: st.ans.slice(), at: new Date().toISOString() });
+      if (global.Scores && global.Scores.pushFinal) { try { global.Scores.pushFinal(score, total); } catch (e) {} }
+    }
+    root.innerHTML = `
+      <div class="section-head"><h2>نتيجة الاختبار الشامل</h2><span class="tiny muted">${UI.ar(total)} سؤال</span></div>
+      <section class="hero" style="margin-top:4px">
+        <div class="deco">✧</div>
+        <div class="kicker">${score === total ? 'كامل، ما شاء الله' : (score >= Math.ceil(total * 0.6) ? 'نتيجة طيبة' : 'راجع وارجع تاني')}</div>
+        <div class="portion"><em>${UI.ar(score)}</em> من ${UI.ar(total)}</div>
+        <div class="sub">درجتك دي بتتضاف لمجموعك في الترتيب.</div>
+      </section>
+      ${rows.map((r, i) => `
+        <section class="card" style="margin-top:10px">
+          <div class="row between" style="align-items:flex-start;gap:10px">
+            <div style="font-size:13.5px;line-height:1.9">${UI.ar(i + 1)}. ${UI.esc(r.q.q)}</div>
+            <span class="pill" style="${r.ok ? 'color:var(--gold-2);border-color:var(--line)' : 'color:var(--bad);border-color:rgba(224,138,122,.4)'}">${r.ok ? '✓' : '✗'}</span>
+          </div>
+          ${r.ok ? `<div class="tiny" style="color:var(--good);margin-top:8px">${UI.esc(r.q.o[r.q.a])}</div>`
+                 : `<div class="tiny muted" style="margin-top:8px">إجابتك: ${UI.esc(r.q.o[r.a] == null ? '—' : r.q.o[r.a])}</div>
+                    <div class="tiny" style="color:var(--good);margin-top:4px">الصح: ${UI.esc(r.q.o[r.q.a])}</div>`}
+          <div class="source" style="margin-top:8px"><span class="tag">${UI.esc(r.q.ref || '')}</span></div>
+        </section>`).join('')}
+      <button class="btn gold block" id="f-board" style="margin-top:14px">شوف الترتيب</button>
+      <button class="btn ghost block" id="f-close" style="margin-top:8px">رجوع</button>
+      <div style="height:14px"></div>
+    `;
+    root.querySelector('#f-close').onclick = () => { V._f = null; global.App.render(); };
+    root.querySelector('#f-board').onclick = () => { V._f = null; global.App.go('board'); };
+  }
+
+  V.final = function (root) {
+    if (V._f) {
+      if (V._f.i >= 50) return finalResult(root);
+      return finalQuestion(root);
+    }
+    return finalIntro(root);
+  };
 })(window);
 </script>
 <script>
@@ -6666,34 +6832,167 @@ window.RC_DUAS = {
 
   const name = () => ((Store.data.profile && Store.data.profile.display_name) || '').trim();
 
+  /* ============================================================
+     الترتيب المشترك — على Supabase بالـREST مباشرة
+     (مكتبة supabase-js المدمجة في الملف مش بتشتغل لما تكون inline،
+     فبنكلم نفس الـ endpoints بالـfetch: auth مجهول + جدول scores.)
+     ============================================================ */
+  const CFG = () => (global.RC_CONFIG || {});
+  const K_SESS = 'rc2.anon';
+  const base = (p) => (CFG().SUPABASE_URL || '') + p;
+  const akey = () => CFG().SUPABASE_ANON_KEY || '';
+  const readSess = () => { try { return JSON.parse(localStorage.getItem(K_SESS) || 'null'); } catch (e) { return null; } };
+  const saveSess = (s) => { try { localStorage.setItem(K_SESS, JSON.stringify(s)); } catch (e) {} };
+
+  const authHeaders = (extra) => Object.assign({ apikey: akey(), 'Content-Type': 'application/json' }, extra || {});
+
+  async function anonSignIn() {
+    const r = await fetch(base('/auth/v1/signup'), {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ data: {}, gotrue_meta_security: {} })
+    });
+    if (!r.ok) throw new Error('signup ' + r.status);
+    const j = await r.json();
+    if (!j.access_token || !j.user) throw new Error('no token');
+    const s = { token: j.access_token, refresh: j.refresh_token, uid: j.user.id,
+      exp: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 60000 };
+    saveSess(s);
+    return s;
+  }
+
+  async function refresh(s) {
+    const r = await fetch(base('/auth/v1/token?grant_type=refresh_token'), {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ refresh_token: s.refresh })
+    });
+    if (!r.ok) throw new Error('refresh ' + r.status);
+    const j = await r.json();
+    const n = { token: j.access_token, refresh: j.refresh_token || s.refresh, uid: (j.user && j.user.id) || s.uid,
+      exp: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 60000 };
+    saveSess(n);
+    return n;
+  }
+
+  async function session() {
+    const s = readSess();
+    if (s && s.token && s.exp && Date.now() < s.exp) return s;
+    if (s && s.refresh) { try { return await refresh(s); } catch (e) {} }
+    return await anonSignIn();
+  }
+
   global.Scores = {
-    ready() { return !!(Store.client && Store.user); },
+    uid() { const s = readSess(); return s ? s.uid : ''; },
+    ready() { return !!(CFG().SUPABASE_URL && akey()); },
+
     async push(day, juz, score, total) {
       if (!this.ready()) return false;
-      const uid = Store.user.id;
       try {
-        const { data } = await Store.client.from('scores').select('*').eq('user_id', uid).maybeSingle();
-        const prevJuz = Array.isArray(data && data.juz) ? data.juz : [];
+        const s = await session();
+        const h = { apikey: akey(), Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' };
+        const cur = await fetch(base('/rest/v1/scores?select=*&user_id=eq.' + s.uid), { headers: h });
+        const rows = cur.ok ? await cur.json() : [];
+        const prev = rows && rows[0] ? rows[0] : null;
+        const prevJuz = Array.isArray(prev && prev.juz) ? prev.juz : [];
         const row = {
-          user_id: uid,
-          name: name() || 'بدون اسم',
-          total: (Number(data && data.total) || 0) + Number(score || 0),
-          answered: (Number(data && data.answered) || 0) + Number(total || 0),
+          user_id: s.uid,
+          name: (name() || 'بدون اسم').slice(0, 40),
+          total: (Number(prev && prev.total) || 0) + Number(score || 0),
+          answered: (Number(prev && prev.answered) || 0) + Number(total || 0),
           juz: prevJuz.concat([Number(juz)]).filter((v, i, a) => a.indexOf(v) === i),
           updated_at: new Date().toISOString()
         };
-        const { error } = await Store.client.from('scores').upsert(row, { onConflict: 'user_id' });
-        return !error;
+        const w = await fetch(base('/rest/v1/scores'), {
+          method: 'POST',
+          headers: Object.assign({}, h, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify(row)
+        });
+        return w.ok;
       } catch (e) { return false; }
     },
-    async top(limit) {
-      if (!this.ready()) return { ok: false, reason: 'no-auth', rows: [] };
+
+    /* التسجيل: الاسم في جدول الترتيب، والاسم+الرقم في جدول people
+       اللي محدش يقدر يقراه غير صاحبه (الرقم مش بيظهر في الترتيب). */
+    async pushIdentity(nm, phone) {
+      if (!this.ready()) return false;
+      const nmSafe = (nm || '').trim().slice(0, 40) || 'بدون اسم';
+      const ph = (phone || '').trim().slice(0, 20);
+      let ok = false;
       try {
-        const { data, error } = await Store.client.from('scores')
-          .select('name,total,answered,juz,updated_at,user_id')
-          .order('total', { ascending: false }).limit(limit || 50);
-        if (error) return { ok: false, reason: 'table', msg: error.message, rows: [] };
-        return { ok: true, rows: data || [] };
+        const s = await session();
+        const h = { apikey: akey(), Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' };
+        const cur = await fetch(base('/rest/v1/scores?select=*&user_id=eq.' + s.uid), { headers: h });
+        const rows = cur.ok ? await cur.json() : [];
+        const prev = rows && rows[0] ? rows[0] : null;
+        const row = {
+          user_id: s.uid, name: nmSafe,
+          total: Number(prev && prev.total) || 0,
+          answered: Number(prev && prev.answered) || 0,
+          juz: Array.isArray(prev && prev.juz) ? prev.juz : [],
+          updated_at: new Date().toISOString()
+        };
+        const w = await fetch(base('/rest/v1/scores'), {
+          method: 'POST',
+          headers: Object.assign({}, h, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify(row)
+        });
+        ok = w.ok;
+        try {
+          await fetch(base('/rest/v1/people'), {
+            method: 'POST',
+            headers: Object.assign({}, h, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+            body: JSON.stringify({ user_id: s.uid, name: nmSafe, phone: ph || null, updated_at: new Date().toISOString() })
+          });
+        } catch (e) { /* جدول people لسه مش موجود — الاسم اتحفظ في الترتيب */ }
+      } catch (e) { ok = false; }
+      return ok;
+    },
+
+    async pushFinal(score, total) {
+      if (!this.ready()) return false;
+      try {
+        const s = await session();
+        const h = { apikey: akey(), Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' };
+        const cur = await fetch(base('/rest/v1/scores?select=*&user_id=eq.' + s.uid), { headers: h });
+        const rows = cur.ok ? await cur.json() : [];
+        const prev = rows && rows[0] ? rows[0] : null;
+        const row = {
+          user_id: s.uid,
+          name: (name() || 'بدون اسم').slice(0, 40),
+          total: Number(prev && prev.total) || 0,
+          answered: Number(prev && prev.answered) || 0,
+          juz: Array.isArray(prev && prev.juz) ? prev.juz : [],
+          final_score: Math.max(Number(prev && prev.final_score) || 0, Number(score) || 0),
+          final_total: Number(total) || 0,
+          final_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        const w = await fetch(base('/rest/v1/scores'), {
+          method: 'POST',
+          headers: Object.assign({}, h, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify(row)
+        });
+        return w.ok;
+      } catch (e) { return false; }
+    },
+
+    async top(limit) {
+      if (!this.ready()) return { ok: false, reason: 'no-config', rows: [] };
+      try {
+        const s = await session();
+        const h = { apikey: akey(), Authorization: 'Bearer ' + s.token };
+        const sel = 'name,total,answered,juz,updated_at,user_id,final_score,final_total';
+        let r = await fetch(base('/rest/v1/scores?select=' + sel + '&order=total.desc&limit=' + (limit || 50)), { headers: h });
+        let rows = r.ok ? await r.json() : null;
+        let hasFinal = true;
+        if (!r.ok) {
+          /* الأعمدة الجديدة لسه مش موجودة */
+          hasFinal = false;
+          r = await fetch(base('/rest/v1/scores?select=name,total,answered,juz,updated_at,user_id&order=total.desc&limit=' + (limit || 50)), { headers: h });
+          rows = r.ok ? await r.json() : null;
+        }
+        if (!rows) return { ok: false, reason: 'table', msg: 'الجدول مش موجود أو مش مسموح', rows: [] };
+        rows.sort((a, b) => ((Number(b.total) || 0) + (Number(b.final_score) || 0)) - ((Number(a.total) || 0) + (Number(a.final_score) || 0)));
+        return { ok: true, rows: rows, hasFinal: hasFinal };
       } catch (e) { return { ok: false, reason: 'net', rows: [] }; }
     }
   };
@@ -6705,6 +7004,7 @@ window.RC_DUAS = {
     const mine = Store.dailyQuizAll ? Store.dailyQuizAll() : {};
     const myDays = Object.keys(mine).length;
     const myScore = Object.keys(mine).reduce((s, k) => s + (Number(mine[k].score) || 0), 0);
+    const myFinal = Store.finalExamOf();
 
     const draw = () => {
       const rows = st.rows;
@@ -6714,9 +7014,10 @@ window.RC_DUAS = {
         <section class="card">
           <div class="card-title"><h2>انت</h2><span class="hint">${name() ? UI.esc(name()) : 'من غير اسم'}</span></div>
           <div class="row between">
-            <div><div class="portion" style="font-size:20px">${UI.ar(myScore)}</div><div class="tiny muted">مجموع درجاتك</div></div>
+            <div><div class="portion" style="font-size:20px">${UI.ar(myScore + (myFinal ? Number(myFinal.score) || 0 : 0))}</div><div class="tiny muted">مجموع درجاتك</div></div>
             <div><div class="portion" style="font-size:20px">${UI.ar(myDays)}</div><div class="tiny muted">أيام اختبرت فيها</div></div>
           </div>
+          ${myFinal ? `<div class="tiny muted" style="margin-top:6px">الاختبار الشامل: <b style="color:var(--gold-2)">${UI.ar(myFinal.score)} من ${UI.ar(myFinal.total)}</b></div>` : ''}
           <div class="row" style="gap:8px;margin-top:12px">
             <input class="input" id="b-name" placeholder="اسمك اللي يبان في الترتيب" value="${UI.esc(name())}" style="flex:1">
             <button class="btn sm gold" id="b-save">احفظ</button>
@@ -6730,13 +7031,13 @@ window.RC_DUAS = {
             <p class="tiny muted" style="margin:0 0 6px;line-height:1.9">الترتيب المشترك لسه مش متفعّل. درجاتك محفوظة على جهازك، وأول ما يتفعّل الترتيب هتظهر هنا مع الباقي.</p>
             <p class="tiny muted" style="opacity:.75;margin:0">${UI.esc(st.msg || '')}</p>` : ''}
           ${st.state === 'on' && rows && rows.length ? rows.map((r, i) => `
-            <div class="list-item" style="${Store.user && r.user_id === Store.user.id ? 'background:rgba(216,181,106,.08);border-radius:12px;padding:8px 10px' : ''}">
+            <div class="list-item" style="${global.Scores.uid() && r.user_id === global.Scores.uid() ? 'background:rgba(216,181,106,.08);border-radius:12px;padding:8px 10px' : ''}">
               <span class="pill ${i === 0 ? 'gold' : ''}">${UI.ar(i + 1)}</span>
               <div class="grow">
                 <div style="font-size:13.5px">${UI.esc(r.name || 'بدون اسم')}</div>
-                <div class="meta">${UI.ar(Array.isArray(r.juz) ? r.juz.length : 0)} جزء · ${UI.ar(r.answered || 0)} سؤال</div>
+                <div class="meta">${UI.ar(Array.isArray(r.juz) ? r.juz.length : 0)} جزء · ${UI.ar(r.answered || 0)} سؤال${r.final_total ? ` · الاختبار الشامل: ${UI.ar(r.final_score || 0)} من ${UI.ar(r.final_total)}` : ''}</div>
               </div>
-              <b style="color:var(--gold-2)">${UI.ar(r.total || 0)}</b>
+              <b style="color:var(--gold-2)">${UI.ar((Number(r.total) || 0) + (Number(r.final_score) || 0))}</b>
             </div>`).join('') : ''}
           ${st.state === 'on' && (!rows || !rows.length) ? '<p class="muted tiny">لسه محدش سجل. كن أول واحد.</p>' : ''}
           <button class="btn ghost block sm" id="b-refresh" style="margin-top:12px">حدّث</button>
@@ -7590,7 +7891,7 @@ window.RC_DUAS = {
   };
 
   const ROUTES = ['home', 'plan', 'quran', 'ayah', 'journal', 'stories', 'quiz', 'more', 'mushaf',
-    'nights', 'report', 'reminders', 'settings', 'guide', 'about', 'dua', 'spirits', 'library', 'daily', 'board'];
+    'nights', 'report', 'reminders', 'settings', 'guide', 'about', 'dua', 'spirits', 'library', 'daily', 'board', 'final'];
 
   const routeFromHash = () => {
     const h = (location.hash || '').replace(/^#\/?/, '');
@@ -7919,6 +8220,96 @@ window.RC_DUAS = {
 
 </script>
 
+<script>
+/* ============================================================
+   التسجيل أول مرة: الاسم (مطلوب) + رقم الموبايل (اختياري)
+   الاسم بيروح لجدول الترتيب (scores) والرقم لجدول people اللي
+   محدش يقدر يقراه غير صاحبه — يعني مش بيبان في الترتيب ولا لأي حد.
+   لو مفيش نت: بيتسجل على الجهاز، والترتيب بينضم أول ما النت يرجع.
+   ============================================================ */
+(function (global) {
+  const phoneKey = 'rc2.phone';
+  let shown = false;
+
+  const nameOf = () => ((Store.data.profile && Store.data.profile.display_name) || '').trim();
+
+  function savePhone(v) {
+    try { localStorage.setItem(phoneKey, v || ''); } catch (e) {}
+    Store.data.profile = Store.data.profile || {};
+    Store.data.profile.phone = v || '';
+    try { Store.saveCache(); } catch (e) {}
+  }
+  const phoneOf = () => {
+    try { return localStorage.getItem(phoneKey) || (Store.data.profile && Store.data.profile.phone) || ''; } catch (e) { return ''; }
+  };
+
+  function show() {
+    if (shown) return;
+    shown = true;
+    const el = document.createElement('div');
+    el.id = 'reg-screen';
+    el.style.cssText = 'position:fixed;inset:0;z-index:130;background:linear-gradient(180deg,#0a1330 0%,#050a1e 45%,#02040f 100%);overflow:auto;padding:26px 16px 40px';
+    el.innerHTML = `
+      <div style="max-width:420px;margin:8vh auto 0">
+        <div style="text-align:center;margin-bottom:18px">
+          <div style="font-size:34px;color:var(--gold-2)">☾</div>
+          <h1 style="margin:6px 0 2px;font-size:21px;color:var(--gold-2);font-weight:600">رفيق رمضان</h1>
+          <p class="tiny muted" style="margin:4px 0 0">قبل ما نبدأ — عرّفنا بنفسك</p>
+        </div>
+        <section class="card" style="padding:16px">
+          <div class="field">
+            <label class="label">اسمك</label>
+            <input class="input" id="reg-name" placeholder="اكتب اسمك" autocomplete="name" maxlength="40">
+          </div>
+          <div class="field">
+            <label class="label">رقم الموبايل (اختياري)</label>
+            <input class="input" id="reg-phone" placeholder="01xxxxxxxxx" inputmode="tel" dir="ltr" autocomplete="tel" maxlength="20">
+            <p class="tiny muted" style="margin:6px 0 0;line-height:1.8">الرقم بيتحفظ معاك ومش بيبان في الترتيب ولا لأي حد تاني — الاسم بس هو اللي بيظهر.</p>
+          </div>
+          <button class="btn gold block" id="reg-save" style="margin-top:8px">يلا نبدأ</button>
+          <p class="tiny muted" id="reg-msg" style="margin:10px 0 0;line-height:1.8"></p>
+        </section>
+        <p class="tiny muted center" style="margin:14px 0 0">تقدر تغيّر اسمك بعدين من «الترتيب».</p>
+      </div>`;
+    document.body.appendChild(el);
+    document.body.style.overflow = 'hidden';
+    const nameInp = el.querySelector('#reg-name');
+    const phoneInp = el.querySelector('#reg-phone');
+    const msg = el.querySelector('#reg-msg');
+    phoneInp.value = phoneOf();
+    setTimeout(() => { try { nameInp.focus(); } catch (e) {} }, 250);
+
+    el.querySelector('#reg-save').onclick = async () => {
+      const nm = (nameInp.value || '').trim().slice(0, 40);
+      const ph = (phoneInp.value || '').trim().slice(0, 20);
+      if (nm.length < 2) { msg.textContent = 'اكتب اسمك (حرفين على الأقل).'; return; }
+      msg.textContent = 'بنحفظ…';
+      await Store.saveProfile(nm);
+      savePhone(ph);
+      const online = (typeof navigator === 'undefined') || navigator.onLine !== false;
+      let joined = false;
+      if (online && global.Scores && global.Scores.pushIdentity) {
+        try { joined = await global.Scores.pushIdentity(nm, ph); } catch (e) { joined = false; }
+      }
+      el.remove();
+      document.body.style.overflow = '';
+      shown = false;
+      UI.toast(joined ? ('أهلاً يا ' + nm) : 'اتسجلت على جهازك — الترتيب هينضم أول ما النت يرجع');
+      if (global.App && global.App.booted) global.App.render();
+    };
+  }
+
+  let tries = 0;
+  const t = setInterval(() => {
+    tries++;
+    if (!global.App || !global.App.booted) { if (tries > 60) clearInterval(t); return; }
+    clearInterval(t);
+    if (!nameOf()) show();
+  }, 250);
+
+  global.openRegister = () => { shown = false; show(); };
+})(window);
+</script>
 <script>
 (() => {
   const screen = document.getElementById('opening-splash');
