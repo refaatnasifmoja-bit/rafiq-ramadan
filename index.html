@@ -473,6 +473,9 @@ body[data-route="dua"] .sky .photo::after{
 .mz-player[hidden]{display:none}
 
 /* ===== روحانيات رمضان ===== */
+.sp-open{display:inline-grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;
+  border:1px solid var(--line-soft);color:var(--muted);font-size:14px;text-decoration:none;margin-inline-start:6px}
+.sp-open:active{background:rgba(216,181,106,.16);color:var(--gold-2)}
 .sp-list{margin-top:10px;border-top:1px solid var(--line)}
 .sp-row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
 .sp-row .grow{flex:1;min-width:0}
@@ -1283,16 +1286,92 @@ const SAHABA_REC = {
     if (UI._audio) { try { UI._audio.pause(); UI._audio.currentTime = 0; } catch (e) {} UI._audio = null; }
     if (UI._audioBtn) { UI._audioBtn.textContent = UI._audioLabel; UI._audioBtn.classList.remove('on'); UI._audioBtn = null; }
   };
+  /* روابط بديلة: archive.org بيرجّع nodes مختلفة لكل رابط، وبعضها بيفشل
+     على شبكات معينة. فبنجرب /download بعدين /serve بعدين نفس الرابط
+     بـcache-buster (بيخلي السيرفر يختار node تاني). */
+  UI.audioCandidates = function (url, mirror) {
+    const u = String(url || '');
+    if (!u) return [];
+    const out = [u];
+    if (mirror) out.push(String(mirror));          /* استضافة تانية غير archive.org */
+    const m = u.match(/^https?:\/\/archive\.org\/download\/([^/]+)\/(.+)$/);
+    if (m) out.push('https://archive.org/serve/' + m[1] + '/' + m[2]);
+    out.push(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now());
+    return out.filter((x, i, a) => a.indexOf(x) === i);
+  };
+
   UI.playAudio = function (src, btn, label, onErr) {
+    const list = (Array.isArray(src) ? src.slice() : [src]).filter(Boolean);
+    if (!list.length) { UI.toast('مفيش رابط للتسجيل ده'); return; }
     const wasMine = UI._audioBtn === btn && UI._audio && !UI._audio.paused;
     UI.stopAll();                 /* حاجة واحدة بتشتغل في التطبيق كله */
     if (wasMine) return;
-    const a = new Audio(src);
-    UI._audio = a; UI._audioBtn = btn; UI._audioLabel = label || (btn ? btn.textContent : '');
+
+    const lab = label || (btn ? btn.textContent : '');
+    UI._audioBtn = btn; UI._audioLabel = lab;
     if (btn) { btn.textContent = '⏹ وقف'; btn.classList.add('on'); }
-    a.onended = () => { if (UI._audioBtn === btn) { btn.textContent = UI._audioLabel; btn.classList.remove('on'); UI._audioBtn = null; } };
-    a.onerror = () => { if (btn) { btn.textContent = UI._audioLabel; btn.classList.remove('on'); } UI._audioBtn = null; UI.toast('الصوت مش راضي يشتغل'); if (onErr) onErr(); };
-    a.play().catch(() => { if (btn) { btn.textContent = UI._audioLabel; btn.classList.remove('on'); } UI._audioBtn = null; });
+
+    let i = 0;
+    const reset = () => {
+      if (btn) { btn.textContent = lab; btn.classList.remove('on'); }
+      if (UI._audioBtn === btn) UI._audioBtn = null;
+      UI._audio = null;
+    };
+
+    const attempt = () => {
+      if (i >= list.length) {
+        reset();
+        UI.toast('الصوت مش راضي يشتغل');
+        if (onErr) onErr();
+        return;
+      }
+      const url = list[i++];
+      const a = new Audio(url);
+      a.preload = 'auto';
+      UI._audio = a;
+      const next = () => {
+        if (UI._audio !== a) return;
+        try { a.onerror = null; a.onended = null; a.pause(); a.removeAttribute('src'); } catch (e) {}
+        attempt();
+      };
+      a.onended = () => { if (UI._audioBtn === btn) reset(); };
+      a.onerror = next;
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(next);
+    };
+    attempt();
+  };
+
+  /* رسالة فشل واضحة: جرّب تاني + افتحه في المتصفح */
+  UI.audioFail = function (btn, url) {
+    try {
+      if (!btn || !btn.parentNode) return;
+      const row = btn.parentNode, host = row.parentNode;
+      if (!host) return;
+      let el = host.querySelector('.audio-note');
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'audio-note tiny';
+        el.style.cssText = 'margin-top:8px;color:var(--warn);line-height:1.8';
+        host.insertBefore(el, row.nextSibling);
+      }
+      el.innerHTML = '';
+      const t = document.createElement('div');
+      t.textContent = 'الملف مش راضي يتحمّل على الشبكة دي.';
+      el.appendChild(t);
+      const box = document.createElement('div');
+      box.style.cssText = 'display:flex;gap:8px;margin-top:6px;flex-wrap:wrap';
+      const r = document.createElement('button');
+      r.className = 'btn sm ghost';
+      r.textContent = 'جرّب تاني';
+      r.onclick = () => { UI.clearAudioNote(btn); try { btn.click(); } catch (e) {} };
+      const l = document.createElement('a');
+      l.className = 'btn sm ghost';
+      l.textContent = 'افتحه في المتصفح';
+      l.href = url; l.target = '_blank'; l.rel = 'noopener';
+      box.appendChild(r); box.appendChild(l);
+      el.appendChild(box);
+    } catch (e) {}
   };
 
 })(window);
@@ -4629,7 +4708,8 @@ window.RC_SAHABA = [
       id: 'sudais-dua',
       title: 'دعاء ختم القرآن — عبد الرحمن السديس',
       sub: 'دعاء ختم القرآن · ١٩:٣٣',
-      src: 'https://archive.org/download/khatm_quran/Abd.Alrahman.Soudes.mp3'
+      src: 'https://archive.org/download/khatm_quran/Abd.Alrahman.Soudes.mp3',
+      mirror: 'https://www.ourquraan.com/audio/quraan-completion/Abd.Alrahman.Soudes.mp3'
     },
     {
       id: 'kushi-qunut',
@@ -4650,6 +4730,7 @@ window.RC_SAHABA = [
               <div class="sp-s">${UI.esc(x.sub)}</div>
             </div>
             <button class="btn sm ghost" data-sp="${x.id}">▶ اسمع</button>
+            <a class="sp-open" href="${UI.esc(x.mirror || x.src)}" target="_blank" rel="noopener" title="افتح أو حمّل الملف" aria-label="افتح أو حمّل الملف">↗</a>
           </div>`).join('')}
       </div>
       <p class="tiny muted" style="margin:14px 0 30px;line-height:1.8">بيتشغّل من النت وقت السماع بس، ومش بيتخزّن على الجهاز. لو قفلت الشاشة بيقف لوحده.</p>
@@ -4659,8 +4740,8 @@ window.RC_SAHABA = [
       if (!x) return;
       b.onclick = () => {
         UI.clearAudioNote(b);
-        UI.playAudio(x.src, b, '▶ اسمع', () => {
-          UI.audioNote(b, 'الملف مش راضي يتحمّل — اتأكد من النت وجرب تاني');
+        UI.playAudio(UI.audioCandidates(x.src, x.mirror), b, '▶ اسمع', () => {
+          UI.audioFail(b, x.mirror || x.src);
         });
       };
     });
