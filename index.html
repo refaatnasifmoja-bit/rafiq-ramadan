@@ -692,6 +692,92 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
   };
 
 
+  /* ---------------- صوت «من الصحابة» المسجّل ----------------
+     الملفات في audio/sahaba-DD.mp3 (مسار نسبي لجذر التطبيق، بيشتغل على GitHub Pages).
+     لو الملف مش موجود أو فشل تحميله، بنرجع للقراءة الصوتية من الجهاز فورًا
+     عشان الزرار مايبقاش ميت.
+     ------------------------------------------------------------------ */
+  UI._storyBtn = null;
+  UI._storyLabel = '';
+  UI._storyAudio = null;
+  UI._storyDay = null;
+  UI._storyTimer = null;
+
+  UI.storySrc = function (day) {
+    const n = String(Math.max(1, Math.min(30, Math.round(Number(day) || 1)))).padStart(2, '0');
+    return 'audio/sahaba-' + n + '.mp3';
+  };
+
+  UI.storyPlaying = function (btn, day) {
+    return UI._storyBtn === btn && UI._storyDay === Number(day) && !!UI._storyAudio && !UI._storyAudio.paused;
+  };
+
+  UI.stopStory = function () {
+    clearTimeout(UI._storyTimer);
+    if (UI._storyAudio) { try { UI._storyAudio.pause(); } catch (e) {} UI._storyAudio = null; }
+    if (UI._storyBtn) { UI._storyBtn.textContent = UI._storyLabel; UI._storyBtn.classList.remove('on'); }
+    UI._storyBtn = null; UI._storyLabel = ''; UI._storyDay = null;
+  };
+
+  UI.stopAll = function () {
+    UI.stopStory();
+    UI.stopAudio();
+    UI.stopSpeak();
+  };
+
+  UI.playStory = function (day, btn, label, fallbackText) {
+    const wasMine = UI.storyPlaying(btn, day);
+    UI.stopAll();
+    if (wasMine) return;                       // ضغط تاني على نفس القصة = وقف
+    const src = UI.storySrc(day);
+    const lab = label || '🔊 اسمع';
+    const setBtn = (txt, on) => {
+      if (!btn) return;
+      btn.textContent = txt;
+      if (on) btn.classList.add('on'); else btn.classList.remove('on');
+    };
+
+    UI._storyBtn = btn; UI._storyLabel = lab; UI._storyDay = Number(day);
+    let done = false;
+
+    const fallback = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(UI._storyTimer);
+      if (UI._storyAudio) { try { UI._storyAudio.pause(); } catch (e) {} UI._storyAudio = null; }
+      UI._storyBtn = null; UI._storyLabel = ''; UI._storyDay = null;
+      setBtn(lab, false);
+      if (fallbackText && UI.speechOK()) UI.speak(fallbackText, btn, lab);
+      else if (fallbackText) UI.toast('التسجيل مش متاح دلوقتي، وجهازك مش بيدعم القراءة الصوتية');
+      else UI.toast('التسجيل مش متاح دلوقتي');
+    };
+
+    const a = new Audio();
+    UI._storyAudio = a;
+    a.preload = 'auto';
+    a.onerror = fallback;                      // ملف ناقص أو صيغة مش مدعومة
+    a.onstalled = () => { if (!(a.currentTime > 0)) fallback(); };
+    a.onplaying = () => { clearTimeout(UI._storyTimer); setBtn('⏹ وقف', true); };
+    a.onended = () => {
+      if (UI._storyBtn !== btn) return;
+      setBtn(lab, false);
+      UI._storyBtn = null; UI._storyLabel = ''; UI._storyDay = null;
+    };
+    setBtn('… بيتحمّل', true);
+    a.src = src;
+    const pr = a.play();
+    if (pr && pr.catch) pr.catch(() => fallback());
+    // لو مافيش أي استجابة (لا تشغيل ولا خطأ) خلال ٤ ثواني، نرجع للقراءة الصوتية
+    UI._storyTimer = setTimeout(() => {
+      if (!done && !(a.currentTime > 0) && a.readyState < 3) fallback();
+    }, 4000);
+  };
+
+  /* وقف نظيف لما الشاشة تقفل أو نسيب الصفحة */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) UI.stopAll(); });
+  window.addEventListener('pagehide', () => UI.stopAll());
+  window.addEventListener('beforeunload', () => UI.stopAll());
+
   /* ---------------- تشغيل صوت مسجّل ---------------- */
   UI._audio = null;
   UI._audioBtn = null;
@@ -738,6 +824,7 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
     ramadan_start: CFG.DEFAULT_RAMADAN_START || '2027-02-08',
     reading_times: ['فجر', 'عصر', 'تراويح'],
     sessions: 2,
+    juz_per_day: 1,
     pace: null,
     pace_set_on: null,
     updated_at: new Date().toISOString()
@@ -859,7 +946,7 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
           c.from('quiz_attempts').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(200),
           c.from('settings').select('*').eq('user_id', uid).maybeSingle()
         ]);
-        if (plan.data) this.data.plan = plan.data;
+        if (plan.data) this.data.plan = Object.assign({}, this.data.plan, plan.data);
         if (logs.data) this.data.logs = logs.data.map((r) => ({ ...r, parts: Number(r.parts) }));
         if (bms.data) this.data.bookmarks = bms.data;
         if (notes.data) this.data.notes = notes.data;
@@ -917,8 +1004,15 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
         case 'plan': {
           const { data: srv } = await c.from('plans').select('updated_at').eq('user_id', uid).maybeSingle();
           if (newer(srv && srv.updated_at, op.row.updated_at)) return;
-          const { error } = await c.from('plans').upsert({ user_id: uid, ...op.row }, { onConflict: 'user_id' });
-          if (error) throw error;
+          let { error } = await c.from('plans').upsert({ user_id: uid, ...op.row }, { onConflict: 'user_id' });
+          if (error) {
+            // قاعدة بيانات قديمة ممكن ميكونش فيها عمود juz_per_day — بنحفظ باقي الخطة
+            const safe = { ...op.row };
+            delete safe.juz_per_day;
+            const retry = await c.from('plans').upsert({ user_id: uid, ...safe }, { onConflict: 'user_id' });
+            if (retry.error) throw retry.error;
+            error = null;
+          }
           return;
         }
         case 'log': {
@@ -1179,7 +1273,13 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
     if (startDiff < 0) phase = 'before';
     else if (startDiff >= monthDays) phase = 'after';
 
-    const pace = Number(plan.pace) > 0 ? Number(plan.pace) : total / monthDays;
+    const khatmas = Math.max(1, Number(plan.khatmas) || 1);
+    const juzPerDay = Number(plan.juz_per_day) > 0 ? Math.min(10, Number(plan.juz_per_day)) : 1;
+    const pace = Number(plan.pace) > 0 ? Number(plan.pace) : juzPerDay * khatmas;
+
+    /* قبل رمضان: يوم استعداد بيلف كل يوم، مش مثبّت على اليوم الأول
+       (نفس اليوم لكل الناس، وبيتغير مع منتصف الليل المحلي) */
+    const prepDay = ((Math.round(UI.parseISO(today) / 86400000) % 30) + 30) % 30 + 1;
     const daysElapsed = Math.min(Math.max(dayIdx, 0), monthDays);
     const targetByToday = Math.min(total, Math.ceil(pace * daysElapsed));
 
@@ -1194,10 +1294,36 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
       daysLeft: phase === 'during' ? Math.max(0, monthDays - dayIdx + 1) : (phase === 'before' ? monthDays : 0),
       daysToStart: phase === 'before' ? -startDiff : 0,
       done, pace, targetByToday, neededToday, todayFrom, todayTo, behind, ahead,
+      khatmas, juzPerDay, perDay: Math.max(1, Math.round(pace)),
+      daysToFinish: Math.max(0, Math.ceil(Math.max(0, total - done) / (pace || 1))),
       pct: total ? Math.min(100, Math.round((done / total) * 100)) : 0,
-      contentDay: Math.min(30, Math.max(1, phase === 'before' ? 1 : Math.min(dayIdx, 30))),
+      contentDay: phase === 'before' ? prepDay : Math.min(30, Math.max(1, Math.min(dayIdx, 30))),
+      prepDay, isPrep: phase === 'before',
       khatma: Math.floor((Math.max(todayFrom, 1) - 1) / 30) + 1,
       juz: ((Math.max(todayFrom, 1) - 1) % 30) + 1
+    };
+  };
+
+  /* أجزاء النهاردة بالظبط: من أول جزء لسه مقريتوش + وتيرة اليوم */
+  Logic.todayReading = function (plan, logs, today) {
+    plan = plan || {};
+    logs = logs || [];
+    const total = (Number(plan.khatmas) || 1) * 30;
+    const jpd = Number(plan.juz_per_day) > 0 ? Math.min(10, Number(plan.juz_per_day)) : 1;
+    const khatmas = Math.max(1, Number(plan.khatmas) || 1);
+    const perDay = Math.max(1, Math.round(Number(plan.pace) > 0 ? Number(plan.pace) : jpd * khatmas));
+    const before = logs.filter((l) => String(l.day) < String(today))
+      .reduce((s, l) => s + (Number(l.parts) || 0), 0);
+    const read = logs.filter((l) => String(l.day) === String(today))
+      .reduce((s, l) => s + (Number(l.parts) || 0), 0);
+    const from = Math.min(total, Math.floor(before) + 1);
+    const to = Math.min(total, Math.floor(before) + perDay);
+    const target = Math.max(0, to - from + 1);
+    return {
+      perDay, total, from, to, target, read,
+      done: before + read,
+      empty: from > to,
+      complete: target > 0 && read >= target
     };
   };
 
@@ -1262,7 +1388,7 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
     const w = log.worship || {};
     const refl = Store.reflectionsFor(day).filter((r) => (r.note || '').trim()).length;
     return [
-      { key: 'quran', label: 'قراءة القرآن', hint: log.parts ? `${log.parts} جزء` : 'لسه', done: Number(log.parts) > 0, action: 'log' },
+      { key: 'quran', label: 'قراءة القرآن', hint: log.parts ? (Math.round(m && m.pace) > 1 ? `${log.parts} من ${Math.round(m.pace)} جزء` : `${log.parts} جزء`) : (m && Math.round(m.pace) > 1 ? `لسه — عليك ${Math.round(m.pace)} أجزاء` : 'لسه'), done: Number(log.parts) > 0, action: 'log' },
       { key: 'tafsir', label: 'تدبر الخمس آيات', hint: `${refl} من ٥`, done: refl >= 1, action: 'go:ayah' },
       { key: 'hadith', label: 'حديث اليوم', hint: w.hadith ? 'تم' : 'لسه', done: !!w.hadith, action: 'w:hadith' },
       { key: 'adhkar', label: 'أذكار بعد الصلاة', hint: w.adhkar ? 'تم' : 'لسه', done: !!w.adhkar, action: 'w:adhkar' },
@@ -1338,8 +1464,12 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
           UI.toast(parts > 0 ? 'تسجّل، بارك الله فيك' : 'اتحفظ');
           global.App.render();
           if (parts > before) {
-            const go = await UI.confirm('اختبر نفسك؟', 'قريت جزء جديد النهاردة. تحب ١٥ سؤال اختياري على الجزء اللي قريته؟', 'يلا');
-            if (go) { global.Views._quiz = null; global.App.go('quiz'); }
+            const r = Logic.todayReading(Store.plan(), Store.data.logs, UI.todayISO());
+            const msg = r.complete
+              ? `خلصت قراءة النهاردة (${r.target} جزء). تحب ${r.target * 2 + 1} سؤال على اللي قريته؟`
+              : 'قريت جزء جديد النهاردة. تحب تختبر نفسك في اللي قريته؟';
+            const go = await UI.confirm('اختبر نفسك؟', msg, 'يلا');
+            if (go) { global.Views._dq = { i: 0, ans: [] }; global.App.go('quiz'); }
           }
         };
       }
@@ -1402,6 +1532,12 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
         </div>
       </button>` : ''}
 
+      ${m.phase === 'before' ? `
+      <div class="row between" style="margin:2px 2px 8px">
+        <span class="pill gold">استعداد رمضان — يوم ${m.prepDay}</span>
+        <span class="tiny muted">باقي ${m.daysToStart} يوم على رمضان</span>
+      </div>` : ''}
+
       <section class="hero" style="margin-top:10px">
         <div class="deco">☾</div>
         <div class="kicker">${UI.esc(UI.hijri(today))}${name ? ' · ' + UI.esc(name) : ''}</div>
@@ -1412,6 +1548,7 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
           <span>خلصت ${m.done} من ${m.total} جزء</span>
           <span>${m.phase === 'during' ? `يوم ${m.dayIdx} من ${m.monthDays}` : (m.phase === 'before' ? `${m.daysToStart} يوم للرمضان` : 'انتهى')}</span>
         </div>
+        ${m.done < m.total ? `<div class="tiny muted center" style="margin-top:8px">${m.perDay > 1 ? `على ${m.perDay} أجزاء في اليوم` : 'جزء كل يوم'} — تخلص في ${m.daysToFinish} يوم</div>` : ''}
       </section>
 
       <div class="grid-2" style="margin-top:12px">
@@ -1523,6 +1660,11 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
 (function (global) {
   const V = global.Views = global.Views || {};
 
+  const fmtPace = (v) => {
+    const n = Math.round(Number(v) * 10) / 10;
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  };
+
   V.plan = function (root) {
     const today = UI.todayISO();
     const plan = Store.plan();
@@ -1567,6 +1709,14 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
         </div>
 
         <div class="field">
+          <label class="label">كام جزء في اليوم؟</label>
+          <div class="row" id="jpd" style="gap:4px;flex-wrap:nowrap">
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="chip ${Number(plan.juz_per_day || 1) === n ? 'on' : ''}" data-jpd="${n}" style="flex:1;justify-content:center;padding:8px 0">${n}</button>`).join('')}
+          </div>
+          <p class="tiny muted" style="margin:6px 0 0">جزء واحد هو الافتراضي. على ٥ أجزاء في اليوم تخلص الـ٣٠ جزء في ٦ أيام.</p>
+        </div>
+
+        <div class="field">
           <label class="label">عدد أيام الشهر</label>
           <div class="row" style="gap:8px">
             <button class="chip ${plan.month_days == 30 ? 'on' : ''}" data-days="30">٣٠ يوم</button>
@@ -1581,8 +1731,12 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
         </div>
 
         <div class="note" style="margin-top:14px">
-          <b>${m.pace.toFixed(1)} جزء في اليوم</b>
+          <b>${fmtPace(m.pace)} جزء في اليوم</b>
           <span>يعني حوالي ${Math.round(m.pace * 20)} صفحة يوميًا.</span>
+        </div>
+        <div class="note" style="margin-top:10px">
+          <b>${m.done >= m.total ? 'خلصت الختمة كلها' : 'بالوتيرة دي تخلص في ' + m.daysToFinish + ' يوم'}</b>
+          <span>${m.done >= m.total ? 'تقبل الله منك.' : 'فاضل ' + (m.total - m.done) + ' جزء من ' + m.total + ' — والأيام المتبقية في رمضان ' + m.daysLeft + '.'}</span>
         </div>
       </section>
 
@@ -1643,6 +1797,9 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
       b.onclick = () => save({ month_days: Number(b.dataset.days), pace: null });
     });
     root.querySelector('#start').onchange = (e) => save({ ramadan_start: e.target.value, pace: null });
+    root.querySelectorAll('[data-jpd]').forEach((b) => {
+      b.onclick = () => save({ juz_per_day: Number(b.dataset.jpd), pace: null });
+    });
     root.querySelectorAll('#times .chip').forEach((b) => {
       b.onclick = () => {
         const t = b.dataset.t;
@@ -2991,7 +3148,8 @@ window.RC_SAHABA = [
     const label = isS ? 'من الصحابة' : 'قصص الأنبياء';
 
     const head = `
-      <div class="section-head"><h2>${isS ? 'من الصحابة' : 'قصص الأنبياء'}</h2><span class="hint">يوم ${UI.num(idx)} من 30</span></div>
+      <div class="section-head"><h2>${isS ? 'من الصحابة' : 'قصص الأنبياء'}</h2><span class="hint">${m.phase === 'before' ? 'استعداد رمضان — يوم ' + UI.num(idx) : 'يوم ' + UI.num(idx) + ' من 30'}</span></div>
+      ${m.phase === 'before' ? `<div class="tiny muted" style="margin:-4px 2px 10px">قبل رمضان — قصة وحديث مختلفين كل يوم للاستعداد، وباقي ${m.daysToStart} يوم على الشهر.</div>` : ''}
       <div class="grid-2" style="margin-bottom:12px">
         <button class="btn sm ${isS ? '' : 'gold'}" id="seg-p">قصص الأنبياء</button>
         <button class="btn sm ${isS ? 'gold' : ''}" id="seg-s">من الصحابة</button>
@@ -3042,7 +3200,7 @@ window.RC_SAHABA = [
     root.querySelector('#seg-s').onclick = () => { V._seg = 'sahaba'; global.App.render(); };
 
     const btn = root.querySelector('#speak-story');
-    if (btn) btn.onclick = () => UI.speak(plain(it), btn, '🔊 اسمع');
+    if (btn) btn.onclick = () => (isS ? UI.playStory(it.d, btn, '🔊 اسمع', plain(it)) : UI.speak(plain(it), btn, '🔊 اسمع'));
 
     root.querySelectorAll('[data-story]').forEach((b) => {
       b.onclick = () => {
@@ -3057,7 +3215,7 @@ window.RC_SAHABA = [
                  <button class="btn sm ghost" id="sheet-speak" style="margin-top:12px">🔊 اسمع</button>`
         });
         const sb = document.querySelector('#sheet-speak');
-        if (sb) sb.onclick = () => UI.speak(plain(one), sb, '🔊 اسمع');
+        if (sb) sb.onclick = () => (isS ? UI.playStory(one.d, sb, '🔊 اسمع', plain(one)) : UI.speak(plain(one), sb, '🔊 اسمع'));
       };
     });
   };
@@ -4371,7 +4529,7 @@ window.RC_DUAS = {
     });
 
     // ٤ × من أي سورة
-    [2, 8, 16, 24].forEach((di, k) => {
+    [2, 8, 16, 24, 28].forEach((di, k) => {
       let q = null;
       for (let t = 0; t < ds.length && !q; t++) {
         const day = ds[(di + t) % ds.length];
@@ -4385,7 +4543,7 @@ window.RC_DUAS = {
 
     // ٦ × أكمل حديث
     const matns = [];
-    [0, 5, 10, 15, 21, 27].forEach((hi, k) => {
+    [0, 5, 10, 15, 21, 24, 27].forEach((hi, k) => {
       let q = null;
       for (let t = 0; t < hs.length && !q; t++) {
         const h = hs[(hi + t) % hs.length];
@@ -4415,7 +4573,19 @@ window.RC_DUAS = {
       if (q) qs.push(q);
     });
 
-    return qs;
+    // ضمان إن الاختبار ٣٠ سؤال بالظبط مهما حصل في التوليد
+    let guard = 0;
+    while (qs.length < 30 && guard++ < 90) {
+      const day = ds[qs.length % ds.length];
+      let added = false;
+      for (let ai = 0; ai < day.ayat.length && !added; ai++) {
+        const cand = qAyahBlank(day, ai, 71 + qs.length * 3, pool);
+        if (cand) { qs.push(cand); added = true; }
+      }
+      if (!added) break;
+    }
+
+    return qs.slice(0, 30);
   };
 
   /* ---------- فتح البلوكات ---------- */
@@ -4448,6 +4618,12 @@ window.RC_DUAS = {
     }
     return n;
   };
+
+  /* أدوات مشتركة بيستخدمها «اختبار النهاردة» */
+  E.norm = norm;
+  E.qHadithBlank = qHadithBlank;
+  E.refShort = refShort;
+  E.qAyahBlank = qAyahBlank;
 
   global.RC_EXAMS = E;
 })(window);
@@ -4659,7 +4835,7 @@ window.RC_DUAS = {
           <div class="grow">
             <div class="tiny" style="color:var(--gold)">يوم ٣٠ · آخر الشهر</div>
             <div style="font-size:16px;font-weight:600;margin-top:2px">الاختبار الشامل</div>
-            <div class="tiny muted" style="margin-top:4px">٢٨ سؤال على الشهر كله: الآيات والأحاديث والقصص.</div>
+            <div class="tiny muted" style="margin-top:4px">٣٠ سؤال على الشهر كله: الآيات والأحاديث والقصص.</div>
           </div>
         </div>
         <div class="bar" style="margin-top:12px"><i style="width:${pct(monthDone, 30)}%"></i></div>
@@ -4860,6 +5036,223 @@ window.RC_DUAS = {
   };
 })(window);
 </script>
+<script>
+/* ============================================================
+   اختبار النهاردة: على أجزاء النهاردة بس (حسب وتيرة الأجزاء في اليوم)
+   + سؤال واحد على حديث النهاردة. لو النهاردة لسه ماتسجلتش، بيقول كده
+   ومش بيسأل في حاجة لسه ماتقريتش.
+   ============================================================ */
+(function (global) {
+  const V = global.Views = global.Views || {};
+  const E = global.RC_EXAMS;
+  const C = () => (global.RC_CONTENT || {});
+  const BANK = () => (global.RC_QUIZ || []);
+  const AR = '٠١٢٣٤٥٦٧٨٩';
+  const ar = (n) => String(n).replace(/[0-9]/g, (d) => AR[+d]);
+
+  V._dq = V._dq || null;
+
+  const plan = () => Store.plan();
+  const reading = () => Logic.todayReading(plan(), Store.data.logs, UI.todayISO());
+
+  function seedOf(r) {
+    const iso = String(UI.todayISO()).replace(/-/g, '');
+    return (Number(iso) % 100000) + r.from * 17 + r.to * 5;
+  }
+
+  function bankOf(j) {
+    const x = BANK().find((b) => Number(b.j) === Number(j));
+    return x && x.qs ? x.qs : [];
+  }
+
+  /* سؤالين لكل جزء، من بنك الجزء نفسه */
+  function fromJuz(j, seed) {
+    const qs = bankOf(j);
+    if (!qs.length) return [];
+    if (qs.length <= 2) return qs.map((q) => Object.assign({}, q, { juz: j, kind: 'juz' }));
+    const a = Math.abs(seed + j * 3) % qs.length;
+    let b = Math.abs(seed * 2 + j * 7 + 5) % qs.length;
+    if (b === a) b = (a + 1) % qs.length;
+    return [qs[a], qs[b]].map((q) => Object.assign({}, q, { juz: j, kind: 'juz' }));
+  }
+
+  /* سؤال على حديث النهاردة */
+  function hadithQuestion(seed) {
+    const hs = C().hadiths || [];
+    if (!hs.length || !E || !E.qHadithBlank) return null;
+    const m = Logic.math(plan(), Store.data.logs, UI.todayISO());
+    const h = hs[(m.contentDay - 1 + hs.length) % hs.length];
+    const pool = [];
+    hs.forEach((x) => pool.push(x.t));
+    (C().days || []).forEach((d) => (d.ayat || []).forEach((a) => pool.push(a.t)));
+    const q = E.qHadithBlank(h, seed + 13, pool);
+    if (!q) return null;
+    q.kind = 'hadith';
+    return q;
+  }
+
+  function build() {
+    const r = reading();
+    const seed = seedOf(r);
+    const qs = [];
+    if (!r.empty) for (let j = r.from; j <= r.to; j++) fromJuz(j, seed).forEach((q) => qs.push(q));
+    if (!r.empty) {
+      const hq = hadithQuestion(seed);
+      if (hq) qs.push(hq);
+    }
+    return { r, qs };
+  }
+
+  function juzLabel(r) {
+    if (r.empty) return 'خلصت';
+    return r.from === r.to ? 'الجزء ' + ar(r.from) : 'الأجزاء ' + ar(r.from) + '–' + ar(r.to);
+  }
+
+  /* ---------------- كارت الاختبار في صفحة «اختبر نفسك» ---------------- */
+  function cardHTML() {
+    const b = build();
+    const r = b.r;
+    const qs = b.qs;
+    let body, btn;
+    if (r.empty) {
+      body = 'خلصت الـ٣٠ جزء كلهم. تقبل الله منك.';
+      btn = '';
+    } else if (r.read <= 0) {
+      body = 'لسه ماسجلتش قراءة النهاردة. النهاردة عليك ' + juzLabel(r) + '. سجّل قراءتك الأول — الاختبار بيتفتح على اللي قريته بس.';
+      btn = '<button class="btn gold block" id="dq-log" style="margin-top:12px">سجّل قراءة النهاردة</button>';
+    } else if (r.read < r.target) {
+      body = 'قريت ' + ar(r.read) + ' من ' + ar(r.target) + ' جزء. كمّل قراءة ' + juzLabel(r) + ' والاختبار بيتفتح لوحده — مش بنسأل في حاجة لسه ماتقريتش.';
+      btn = '<button class="btn ghost block" id="dq-log" style="margin-top:12px">كمّل تسجيل القراءة</button>';
+    } else {
+      body = ar(qs.length) + ' سؤال على ' + juzLabel(r) + ' بس، وفيهم سؤال على حديث النهاردة.';
+      btn = '<button class="btn gold block" id="dq-start" style="margin-top:12px">ابدأ اختبار النهاردة</button>';
+    }
+    return `
+      <section class="card" style="border-color:var(--line);background:radial-gradient(120% 120% at 0% 0%, rgba(216,181,106,.16), rgba(216,181,106,0) 60%)">
+        <div class="card-title"><h2>اختبار النهاردة</h2><span class="pill gold">${juzLabel(r)}</span></div>
+        <div class="tiny muted" style="line-height:1.9">${body}</div>
+        ${r.complete ? `<div class="row between tiny muted" style="margin-top:8px"><span>على ${ar(r.perDay)} ${r.perDay > 1 ? 'أجزاء' : 'جزء'} في اليوم</span><span>${ar(r.read)} من ${ar(r.target)} متسجل</span></div>` : ''}
+        ${btn}
+      </section>`;
+  }
+
+  function bindCard(root) {
+    const st = root.querySelector('#dq-start');
+    if (st) st.onclick = () => { V._dq = { i: 0, ans: [] }; global.App.render(); };
+    const lg = root.querySelector('#dq-log');
+    if (lg) lg.onclick = () => global.openLogSheet(UI.todayISO());
+  }
+
+  /* ---------------- التشغيل ---------------- */
+  function finish(qs, st) {
+    const score = qs.filter((q, i) => st.ans[i] === q.a).length;
+    Store.saveExam('dq-' + UI.todayISO(), { score, total: qs.length, at: new Date().toISOString() });
+  }
+
+  function reviewHTML(qs, ans) {
+    const wrong = qs.map((q, i) => ({ q, i })).filter((x) => ans[x.i] !== x.q.a);
+    if (!wrong.length) return '<section class="card" style="margin-top:12px"><div class="center" style="font-size:14px">كل الإجابات صح — ما شاء الله.</div></section>';
+    return `
+      <div class="section-head" style="margin-top:16px"><h2>اللي غلطت فيه</h2><span class="hint">${ar(wrong.length)} من ${ar(qs.length)}</span></div>
+      ${wrong.map(({ q }) => {
+        const isText = q.kind === 'ayah' || q.kind === 'hadith';
+        return `
+        <section class="card" style="margin-top:10px">
+          <div class="q-prompt">${UI.esc(q.prompt || '')}</div>
+          <div class="q-body ${isText ? 'ayah small' : 'small'}">${UI.esc(q.q).replace(/⬜/g, '<span class="blank"></span>')}</div>
+          <div class="note" style="margin-top:10px"><b>الصح</b><span>${UI.esc(q.o[q.a])}</span></div>
+          <div class="source"><span class="tag">${UI.esc(q.ref || '')}</span></div>
+        </section>`;
+      }).join('')}`;
+  }
+
+  function renderDaily(root) {
+    const st = V._dq;
+    const b = build();
+    const r = b.r;
+    const qs = b.qs;
+    if (!qs.length || r.empty || !r.complete) return false;
+
+    const title = 'النهاردة · ' + juzLabel(r);
+
+    if (st.i < qs.length) {
+      const q = qs[st.i];
+      const chosen = st.ans[st.i];
+      const isText = q.kind === 'ayah' || q.kind === 'hadith';
+      root.innerHTML = `
+        <div class="section-head"><h2>${UI.esc(title)}</h2><span class="hint">سؤال ${ar(st.i + 1)} من ${ar(qs.length)}</span></div>
+        <div class="bar" style="margin-bottom:12px"><i style="width:${UI.pct(st.i, qs.length)}%"></i></div>
+        <section class="card">
+          <div class="q-prompt">${UI.esc(q.prompt || '')}</div>
+          <div class="q-body ${isText ? 'ayah' : ''}">${UI.esc(q.q).replace(/⬜/g, '<span class="blank"></span>')}</div>
+          <div class="q-opts">
+            ${q.o.map((o, ix) => `<button class="qopt ${chosen === ix ? 'on' : ''}" data-ix="${ix}">${UI.esc(o)}</button>`).join('')}
+          </div>
+        </section>
+        <button class="btn gold block" id="next" style="margin-top:14px" ${chosen === undefined ? 'disabled' : ''}>
+          ${st.i + 1 === qs.length ? 'صحّح الاختبار' : 'التالي'}
+        </button>
+        <button class="btn ghost block" id="quit" style="margin-top:8px">اقفل الاختبار</button>
+        <div style="height:10px"></div>`;
+
+      root.querySelectorAll('[data-ix]').forEach((el) => {
+        el.onclick = () => { st.ans[st.i] = Number(el.dataset.ix); global.App.render(); };
+      });
+      const nx = root.querySelector('#next');
+      if (chosen !== undefined) {
+        nx.onclick = () => {
+          if (st.i + 1 < qs.length) { st.i += 1; global.App.render(); }
+          else { finish(qs, st); st.i = qs.length; global.App.render(); }
+        };
+      }
+      root.querySelector('#quit').onclick = () => { V._dq = null; global.App.render(); };
+      return true;
+    }
+
+    const score = qs.filter((q, i) => st.ans[i] === q.a).length;
+    const p = UI.pct(score, qs.length);
+    const line = p >= 80 ? 'ما شاء الله، قراءة واعية.' : (p >= 50 ? 'كويس، راجع اللي غلطت فيه.' : 'راجع الأجزاء دي تاني، مش مشكلة.');
+    root.innerHTML = `
+      <div class="section-head"><h2>نتيجة النهاردة</h2><span class="hint">${ar(score)} من ${ar(qs.length)}</span></div>
+      <section class="card center">
+        <div class="ring" style="--p:${p};margin:6px auto"><b>${ar(p)}%</b></div>
+        <div style="font-size:15px;margin-top:10px">${ar(score)} صح من ${ar(qs.length)}</div>
+        <div class="tiny muted" style="margin-top:6px">${line}</div>
+      </section>
+      ${reviewHTML(qs, st.ans)}
+      <div class="grid-2" style="margin-top:14px">
+        <button class="btn ghost" id="again">جرّب تاني</button>
+        <button class="btn gold" id="back">رجوع</button>
+      </div>
+      <div style="height:10px"></div>`;
+    root.querySelector('#again').onclick = () => { V._dq = { i: 0, ans: [] }; global.App.render(); };
+    root.querySelector('#back').onclick = () => { V._dq = null; global.App.render(); };
+    return true;
+  }
+
+  global.RC_DAILY = { build, cardHTML, reading };
+
+  /* نلفّ راوتر صفحة «اختبر نفسك»: كارت اختبار النهاردة فوق، ولو فيه اختبار شغال بنعرضه */
+  const inner = V.quiz;
+  V.quiz = function (root) {
+    if (V._dq) {
+      if (renderDaily(root)) return;
+      V._dq = null;
+    }
+    const isHome = !V._bq && !V._fq && !V._quiz;
+    if (typeof inner === 'function') inner(root);
+    else if (global.Views.home) global.Views.home(root);
+    if (isHome) {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = cardHTML();
+      if (root.firstChild) root.insertBefore(wrap, root.firstChild);
+      else root.appendChild(wrap);
+      bindCard(root);
+    }
+  };
+})(window);
+</script>
+
 <script>
 /* ============================================================
    تشغيل التطبيق: الدخول، التنقل، المزامنة، التذكيرات
