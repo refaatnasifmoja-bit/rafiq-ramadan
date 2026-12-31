@@ -343,6 +343,77 @@ body.has-photo .sky .moon{opacity:0}
 body.has-photo .sky .lantern{opacity:0}
 body.has-photo .sky .glow{opacity:.25}
 
+/* ============================================================
+   إضافات: الأدعية، اختبارات الشهر، هيرو العشر الأواخر
+   ============================================================ */
+
+/* ---------- الأدعية ---------- */
+.dua-card{padding:18px 16px}
+.dua-text{text-align:center;text-align-last:center;color:#fff9ea}
+.dua-note{font-size:12.5px;line-height:1.85;color:var(--muted);margin-top:12px;
+  border-top:1px solid var(--line-soft);padding-top:10px}
+.dua-card .fold summary{margin-top:12px}
+
+/* ---------- الاختبارات ---------- */
+.exam-list{margin-top:8px}
+.exam-row{display:flex;align-items:center;gap:12px;width:100%;text-align:right;font-family:inherit;
+  background:rgba(255,255,255,.03);border:1px solid var(--line-soft);border-radius:16px;
+  padding:12px;margin-top:8px;color:var(--text);cursor:pointer;transition:.15s}
+.exam-row:active{transform:scale(.99)}
+.exam-row.done{border-color:var(--line);background:rgba(216,181,106,.07)}
+.exam-row[disabled]{opacity:.55;cursor:default}
+.exam-badge{min-width:54px;height:40px;display:grid;place-items:center;border-radius:13px;
+  background:rgba(216,181,106,.12);border:1px solid var(--line);color:var(--gold-2);
+  font-size:12.5px;font-weight:600;letter-spacing:.5px;flex:0 0 auto}
+.exam-name{display:block;font-size:14px;font-weight:600}
+.exam-sub{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.exam-go{font-size:11px;color:var(--gold-2);border:1px solid var(--line);border-radius:999px;
+  padding:4px 10px;flex:0 0 auto}
+.exam-row[disabled] .exam-go{color:var(--muted);border-color:var(--line-soft)}
+
+.exam-final{background:radial-gradient(120% 120% at 100% 0%, rgba(216,181,106,.14), rgba(216,181,106,0) 60%),
+  linear-gradient(180deg, var(--card), var(--card-2));border-color:var(--line-soft)}
+.exam-final.on{border-color:var(--line)}
+.exam-seal{font-size:30px;color:var(--gold);line-height:1;filter:drop-shadow(0 0 12px rgba(216,181,106,.45))}
+.exam-hero{text-align:center;padding:22px 18px}
+.exam-hero .ring{width:96px;height:96px}
+.exam-hero .ring b{font-size:20px}
+.exam-hero .portion{font-size:30px}
+
+.q-prompt{font-size:11.5px;color:var(--gold);letter-spacing:.4px;margin-bottom:10px}
+.q-body{font-size:14.5px;line-height:1.95}
+.q-body.ayah{font-family:'Amiri',serif;font-size:21px;line-height:2.15;text-align:right;
+  text-align-last:right;color:#fff9ea}
+.q-body.ayah.small{font-size:18px;line-height:2}
+.q-body.small{font-size:13px;line-height:1.9;color:#e6dcc7}
+.q-opts{margin-top:14px}
+.qopt{display:block;width:100%;text-align:right;font-family:inherit;margin-top:8px;padding:12px 14px;
+  border-radius:14px;border:1px solid var(--line-soft);background:rgba(255,255,255,.03);
+  color:var(--text);font-size:14px;line-height:1.7;cursor:pointer;transition:.14s}
+.qopt.on{border-color:var(--gold);background:rgba(216,181,106,.14);color:var(--gold-2)}
+.blank{display:inline-block;min-width:54px;height:.95em;border-bottom:2px solid var(--gold);
+  vertical-align:-1px;margin:0 4px}
+
+/* ---------- العشر الأواخر: الحالة المقفولة ---------- */
+.lock-card{text-align:center;padding:30px 20px;
+  background:radial-gradient(120% 100% at 50% 0%, rgba(216,181,106,.10), rgba(216,181,106,0) 62%),
+             linear-gradient(180deg,var(--card),var(--card-2))}
+.lock-mark{font-size:44px;color:var(--gold);opacity:.9;line-height:1;
+  filter:drop-shadow(0 0 18px rgba(216,181,106,.35))}
+.lock-card h2{margin:12px 0 6px;font-size:17px}
+.lock-card p{margin:0 auto;max-width:290px;font-size:12.5px;line-height:1.9}
+.lock-count{margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft);
+  display:flex;flex-direction:column;align-items:center;gap:1px}
+.lock-count b{font-size:34px;color:var(--gold-2);line-height:1.15}
+.lock-count span{font-size:11.5px;color:var(--muted)}
+.day-night .n i{display:block;font-style:normal;font-size:9.5px;color:var(--muted);margin-top:3px}
+.day-night .n.on i{color:var(--gold-2)}
+
+/* خلفية قسم الأدعية */
+body[data-route="dua"] .sky .photo{background-image:var(--ph-prayer)}
+body[data-route="dua"] .sky .photo::after{
+  background:linear-gradient(180deg,rgba(5,10,30,.58) 0%,rgba(5,10,30,.90) 38%,rgba(5,10,30,.96) 100%)}
+
 </style>
 </head>
 <body>
@@ -454,7 +525,7 @@ window.RC_CONFIG = {
 
   TZ: 'Africa/Cairo',
   DEFAULT_RAMADAN_START: '2027-02-08',
-  APP_VERSION: '2.0'
+  APP_VERSION: '2.1'
 };
 
 </script>
@@ -699,6 +770,7 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
       notes: [],
       reflections: [],
       quizzes: [],
+      exams: {},
       settings: null
     },
     listeners: new Set(),
@@ -1014,6 +1086,16 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
       await this.write({ t: 'profile', row });
     },
 
+    /* ---------------- اختبارات الشهر (على الجهاز) ---------------- */
+    exams() { return this.data.exams || {}; },
+    examOf(key) { return this.exams()[key] || null; },
+    saveExam(key, rec) {
+      this.data.exams = this.data.exams || {};
+      this.data.exams[key] = rec;
+      this.saveCache();
+      this.emit();
+    },
+
     /* ---------------- تصدير / استيراد / مسح ---------------- */
     exportAll() {
       return {
@@ -1021,7 +1103,7 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
         exported_at: new Date().toISOString(),
         plan: this.plan(), logs: this.data.logs, bookmarks: this.data.bookmarks,
         notes: this.data.notes, reflections: this.data.reflections,
-        quizzes: this.data.quizzes, settings: this.settings()
+        quizzes: this.data.quizzes, exams: this.data.exams || {}, settings: this.settings()
       };
     },
     async importAll(obj) {
@@ -1032,12 +1114,13 @@ window.RC_CONTENT = {"surahs": [[1, "الفاتحة", 7, 1], [2, "البقرة",
       for (const n of obj.notes || []) await this.saveNote(n);
       for (const r of obj.reflections || []) await this.saveReflection(r.day, r.verse_key, r.note);
       for (const q of obj.quizzes || []) { this.data.quizzes.push(q); await this.write({ t: 'quiz', row: q }); }
+      if (obj.exams) { this.data.exams = Object.assign({}, this.data.exams || {}, obj.exams); this.saveCache(); }
       if (obj.settings) await this.saveSettings(obj.settings);
       return true;
     },
     async wipeAll() {
       this.data.logs = []; this.data.bookmarks = []; this.data.notes = [];
-      this.data.reflections = []; this.data.quizzes = [];
+      this.data.reflections = []; this.data.quizzes = []; this.data.exams = {};
       this.data.plan = defaultPlan(); this.data.settings = defaultSettings();
       this.saveCache();
       await this.write({ t: 'wipe' });
@@ -3263,6 +3346,7 @@ window.RC_SAHABA = [
       ['quiz', 'اختبر نفسك', '١٥ سؤال على كل جزء قريته', '✓'],
       ['stories', 'قصص', `${(window.RC_STORIES || []).length} قصة — قصة كل يوم`, '📖'],
       ['nights', 'العشر الأواخر وليلة القدر', nights.active ? `ليلة ${nights.night} — فاضل ${nights.left}` : 'بتفتح أول العشر الأواخر', '☾'],
+      ['dua', 'الأدعية', 'أدعية رمضان والعشر الأواخر بمصادرها', '✧'],
       ['report', 'حصاد رمضان', `قريت ${m.done} من ${m.total} جزء`, '✧'],
       ['reminders', 'التذكيرات', Store.settings().reminders.master ? 'شغالة' : 'مقفولة', '⏰'],
       ['settings', 'الإعدادات وحسابي', Store.mode === 'cloud' ? (Store.user ? Store.user.email : 'مش داخل') : 'وضع تجربة', '⚙'],
@@ -3297,6 +3381,25 @@ window.RC_SAHABA = [
   };
 
   /* ================= العشر الأواخر ================= */
+  const arNum = (x) => String(x).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
+  const NIGHT_ITEMS = [
+    ['qiyam', 'قيام الليل'],
+    ['witr', 'الوتر'],
+    ['nightQuran', 'قراءة القرآن'],
+    ['dua', 'الدعاء'],
+    ['itikaf', 'اعتكاف / ساعات في المسجد'],
+    ['qadr', 'إحياء ليلة القدر'],
+    ['sadaqa', 'صدقة'],
+    ['istighfar', 'استغفار'],
+    ['afw', 'دعاء «اللهم إنك عفو»']
+  ];
+
+  function nightCount(w) {
+    let n = 0;
+    NIGHT_ITEMS.forEach((it) => { if (w && w[it[0]]) n++; });
+    return n;
+  }
+
   V.nights = function (root) {
     const today = UI.todayISO();
     const m = Logic.math(Store.plan(), Store.data.logs, today);
@@ -3304,53 +3407,77 @@ window.RC_SAHABA = [
     const list = C().nights || [];
     const dua = C().dua;
 
+    /* ---------- مقفولة قبل ليلة ٢١ ---------- */
+    if (!n.active) {
+      const left = Math.max(0, 21 - m.dayIdx);
+      root.innerHTML = `
+        <div class="section-head"><h2>العشر الأواخر</h2><span class="tiny muted">مقفولة</span></div>
+        <section class="card lock-card">
+          <div class="lock-mark">☾</div>
+          <h2>بتفتح في ليلة ٢١</h2>
+          <p class="tiny muted">آخر عشر ليالي في رمضان، وفيها ليلة القدر. القسم ده بيتفتح لوحده أول ليلة ٢١.</p>
+          <div class="lock-count">
+            <span>فاضل</span>
+            <b>${arNum(left)}</b>
+            <span>ليالي على ليلة ٢١</span>
+          </div>
+        </section>
+        <p class="tiny muted center" style="margin-top:16px">ارجع هنا في ليلة ٢١ — هتلاقي متابعة الليالي والأدعية.</p>
+      `;
+      return;
+    }
+
+    /* ---------- مفتوحة: ليلة ٢١ وطالع ---------- */
     const nightDays = [];
     for (let k = 21; k <= m.monthDays; k++) nightDays.push({ k, day: UI.addDays(m.start, k - 1) });
 
+    const main = [list[6], list[4], list[0]].filter(Boolean);
+    const rest = list.filter((h) => main.indexOf(h) < 0);
+
+    const hadithHTML = (h) => `
+      <div style="margin-bottom:14px">
+        <div style="font-size:13.5px;line-height:1.95">${UI.esc(h.t)}</div>
+        <div class="source"><span class="tag">${UI.esc(h.grade || '')}</span><span>${UI.esc(h.attr || '')}</span><span>${UI.esc(h.ref || '')}</span></div>
+        ${h.exp ? `<details class="fold"><summary>المعنى</summary><div class="tafsir">${UI.esc(h.exp)}</div></details>` : ''}
+      </div>`;
+
     root.innerHTML = `
       <div class="section-head"><h2>العشر الأواخر</h2>
-        <span class="tiny muted">${n.active ? `ليلة ${n.night} · فاضل ${n.left}` : 'بتفتح في ليلة ٢١'}</span></div>
-
-      ${n.active ? '' : `<div class="note warn"><b>لسه بدري</b><span>القسم ده بيشتغل مع ليلة ٢١. تقدر تقرا فضله من دلوقتي.</span></div>`}
+        <span class="tiny muted">ليلة ${arNum(n.night)} · فاضل ${arNum(n.left)}</span></div>
 
       <section class="card">
-        <div class="card-title"><h2>فضل العشر</h2><span class="pill">أحاديث صحيحة</span></div>
-        ${list.map((h) => `
-          <div style="margin-bottom:14px">
-            <div style="font-size:13.5px;line-height:1.95">${UI.esc(h.t)}</div>
-            <div class="source"><span class="tag">${UI.esc(h.grade)}</span><span>${UI.esc(h.attr || '')}</span><span>${UI.esc(h.ref || '')}</span></div>
-            ${h.exp ? `<details class="fold"><summary>المعنى</summary><div class="tafsir">${UI.esc(h.exp)}</div></details>` : ''}
-          </div>`).join('')}
+        <div class="card-title"><h2>فضل العشر والتماس ليلة القدر</h2><span class="pill">أحاديث صحيحة</span></div>
+        ${main.map(hadithHTML).join('')}
+        ${rest.length ? `<details class="fold"><summary>المزيد في فضل العشر</summary>${rest.map(hadithHTML).join('')}</details>` : ''}
       </section>
 
+      <div class="note warn" style="margin-top:12px">
+        <b>مهم</b>
+        <span>مفيش جزم بأن ليلة معينة هي ليلة القدر. النبي ﷺ قال: «تحرّوها في الوتر من العشر الأواخر». فالاجتهاد في العشر كلها، وأرجى الليالي الوتر.</span>
+      </div>
+
       ${dua ? `
-      <section class="card">
-        <div class="card-title"><h2>دعاء ليلة القدر</h2></div>
+      <section class="card" style="margin-top:12px">
+        <div class="card-title"><h2>دعاء ليلة القدر</h2><a class="tiny" data-go="dua">كل الأدعية ›</a></div>
         <div class="ayah-text sm">${UI.esc(dua.t)}</div>
         <div class="source"><span class="tag">${UI.esc(dua.grade || '')}</span><span>${UI.esc(dua.attr || '')}</span><span>${UI.esc(dua.ref || '')}</span></div>
       </section>` : ''}
 
       <section class="card">
-        <div class="note warn">
-          <b>مهم</b>
-          <span>مفيش جزم بأن ليلة معينة هي ليلة القدر. النبي ﷺ قال: «تحرّوها في الوتر من العشر الأواخر». فالاجتهاد في العشر كلها.</span>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-title"><h2>متابعة الليالي</h2><span class="hint">${nightDays.length} ليالي</span></div>
+        <div class="card-title"><h2>متابعة الليالي</h2><span class="hint">${arNum(nightDays.length)} ليالي</span></div>
         <div class="day-night">
           ${nightDays.map((nd) => {
-            const log = Store.logFor(nd.day);
-            const done = (log.worship || {}).qiyam && (log.worship || {}).witr;
-            return `<div class="n ${done ? 'on' : ''}" data-night="${nd.day}"><b>${nd.k}</b>${UI.dayName(nd.day)}</div>`;
+            const w = (Store.logFor(nd.day).worship) || {};
+            const c = nightCount(w);
+            const done = !!(w.qiyam && w.witr);
+            return `<div class="n ${done ? 'on' : ''}" data-night="${nd.day}"><b>${arNum(nd.k)}</b>${UI.dayName(nd.day)}<i>${arNum(c)}/${arNum(NIGHT_ITEMS.length)}</i></div>`;
           }).join('')}
         </div>
-        <p class="tiny muted" style="margin:10px 0 0">دوس على الليلة عشان تسجل قيامها ووترها وقرآنها.</p>
+        <p class="tiny muted" style="margin:10px 0 0">دوس على الليلة تسجّل فيها: قيام، وتر، قرآن، دعاء، اعتكاف، إحياء ليلة القدر، صدقة، استغفار، ودعاء العفو.</p>
       </section>
 
       <section class="card">
-        <div class="card-title"><h2>دعواتك</h2></div>
+        <div class="card-title"><h2>دعواتك</h2><a class="tiny" data-go="dua">أدعية العشر ›</a></div>
         <div id="dua-list">
           ${Store.data.notes.filter((x) => x.category === 'دعاء').slice(0, 5).map((x) => `
             <div class="list-item"><div class="grow"><div style="font-size:13px">${UI.esc(x.body)}</div>
@@ -3361,6 +3488,8 @@ window.RC_SAHABA = [
       </section>
     `;
 
+    root.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => nav(b.dataset.go); });
+
     root.querySelectorAll('[data-night]').forEach((el) => {
       el.onclick = () => {
         const day = el.dataset.night;
@@ -3369,11 +3498,9 @@ window.RC_SAHABA = [
         UI.sheet({
           title: `ليلة ${UI.dayName(day)} ${UI.fmtDate(day)}`,
           html: `
+            <p class="tiny muted" style="margin:0 0 10px">الليالي دي أشرف ليالي الشهر. سجّل اللي عملته، ولو حاجة فاتتك خدها بكرة.</p>
             <div class="row wrap" id="nw">
-              <button class="chip ${w.qiyam ? 'on' : ''}" data-k="qiyam">قيام الليل</button>
-              <button class="chip ${w.witr ? 'on' : ''}" data-k="witr">الوتر</button>
-              <button class="chip ${w.nightQuran ? 'on' : ''}" data-k="nightQuran">قرآن</button>
-              <button class="chip ${w.dua ? 'on' : ''}" data-k="dua">دعاء</button>
+              ${NIGHT_ITEMS.map(([k, l]) => `<button class="chip ${w[k] ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}
             </div>
             <div class="field" style="margin-top:14px">
               <label class="label">أجزاء قريتها في الليلة</label>
@@ -3399,7 +3526,7 @@ window.RC_SAHABA = [
       const ta = root.querySelector('#dua-in');
       const v = ta.value.trim();
       if (!v) return UI.toast('اكتب الدعوة الأول');
-      await Store.saveNote({ title: 'دعوة ليلة ' + (n.active ? n.night : 21), body: v, category: 'دعاء', note_date: today });
+      await Store.saveNote({ title: 'دعوة ليلة ' + n.night, body: v, category: 'دعاء', note_date: today });
       ta.value = '';
       UI.toast('اتحفظت في دفترك');
       global.App.render();
@@ -3752,6 +3879,995 @@ window.RC_SAHABA = [
 </script>
 <script>
 /* ============================================================
+   أدعية رمضان والعشر الأواخر — كل دعاء بنصه ومرجعه
+   المصادر: صحيح البخاري، صحيح مسلم، سنن أبي داود، سنن الترمذي، سنن ابن ماجه
+   ============================================================ */
+window.RC_DUAS = {
+  meta: {
+    note: 'كل دعاء هنا من كتب السنة المعتمدة، ومكتوب تحته رقمه ودرجته. اللي اختلف العلماء في تصحيحه مكتوب عليه كده بصراحة.'
+  },
+  sections: [
+    {
+      id: 'ramadan',
+      title: 'في رمضان',
+      sub: 'من رؤية الهلال لحد الإفطار',
+      items: [
+        {
+          t: 'اللَّهُمَّ أَهِلَّهُ عَلَيْنَا بِالْيُمْنِ وَالْإِيمَانِ، وَالسَّلَامَةِ وَالْإِسْلَامِ، رَبِّي وَرَبُّكَ اللَّهُ',
+          ref: 'سنن الترمذي (٣٤٥١)',
+          grade: 'حسن غريب',
+          attr: 'رواه الترمذي',
+          note: 'قال الترمذي: «هذا حديث حسن غريب»، وضعّفه الألباني في تحقيقه. يُقال عند رؤية هلال رمضان.'
+        },
+        {
+          t: 'ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ',
+          ref: 'سنن أبي داود (٢٣٥٧)',
+          grade: 'حسن',
+          attr: 'رواه أبو داود',
+          note: 'كان النبي ﷺ يقوله إذا أفطر — رواه ابن عمر رضي الله عنهما.'
+        },
+        {
+          t: 'أَفْطَرَ عِنْدَكُمُ الصَّائِمُونَ، وَأَكَلَ طَعَامَكُمُ الْأَبْرَارُ، وَصَلَّتْ عَلَيْكُمُ الْمَلَائِكَةُ',
+          ref: 'سنن أبي داود (٣٨٥٤)',
+          grade: 'صحيح',
+          attr: 'رواه أبو داود',
+          note: 'يقوله الصائم لمن أفطر عنده، أو لمن قدّم له طعامًا.'
+        },
+        {
+          t: 'اللَّهُمَّ رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً، وَفِي الْآخِرَةِ حَسَنَةً، وَقِنَا عَذَابَ النَّارِ',
+          ref: 'صحيح البخاري (٦٣٨٩)',
+          grade: 'صحيح',
+          attr: 'رواه البخاري',
+          note: 'كان أكثر دعاء النبي ﷺ.'
+        }
+      ],
+      notes: [
+        {
+          t: 'ثَلَاثَةٌ لَا تُرَدُّ دَعْوَتُهُمْ: الصَّائِمُ حَتَّى يُفْطِرَ، وَالْإِمَامُ الْعَادِلُ، وَدَعْوَةُ الْمَظْلُومِ',
+          ref: 'سنن الترمذي (٣٥٩٨)',
+          grade: 'حسن',
+          label: 'وقت الدعاء'
+        }
+      ]
+    },
+    {
+      id: 'ten',
+      title: 'العشر الأواخر',
+      sub: 'اجتهاد في الدعاء والقيام',
+      items: [
+        {
+          t: 'اللَّهُمَّ أَعُوذُ بِرِضَاكَ مِنْ سَخَطِكَ، وَبِمُعَافَاتِكَ مِنْ عُقُوبَتِكَ، وَأَعُوذُ بِكَ مِنْكَ، لَا أُحْصِي ثَنَاءً عَلَيْكَ، أَنْتَ كَمَا أَثْنَيْتَ عَلَى نَفْسِكَ',
+          ref: 'صحيح مسلم (٤٨٦)',
+          grade: 'صحيح',
+          attr: 'رواه مسلم',
+          note: 'كان النبي ﷺ يقوله في سجوده؛ والعشر الأواخر وقت القيام والتضرع.'
+        },
+        {
+          t: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى',
+          ref: 'صحيح مسلم (٢٧٢١)',
+          grade: 'صحيح',
+          attr: 'رواه مسلم',
+          note: 'دعاء جامع: هداية وتقوى وعفة وغنى عن الناس.'
+        }
+      ],
+      notes: [
+        {
+          t: 'كَانَ النَّبِيُّ ﷺ إِذَا دَخَلَ الْعَشْرُ شَدَّ مِئْزَرَهُ، وَأَحْيَا لَيْلَهُ، وَأَيْقَظَ أَهْلَهُ',
+          ref: 'صحيح البخاري (٢٠٢٤)',
+          grade: 'صحيح',
+          label: 'هديه في العشر'
+        }
+      ]
+    },
+    {
+      id: 'qadr',
+      title: 'ليلة القدر',
+      sub: 'الدعاء اللي علّمه النبي ﷺ لعائشة',
+      items: [
+        {
+          t: 'اللَّهُمَّ إِنَّكَ عَفُوٌّ كَرِيمٌ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي',
+          ref: 'سنن الترمذي (٣٥١٣) وقال: حديث حسن صحيح — وسنن ابن ماجه (٣٨٥٠)',
+          grade: 'صحيح',
+          attr: 'رواه الترمذي وابن ماجه',
+          context: 'عَنْ عَائِشَةَ رَضِيَ اللهُ عَنْهَا قَالَتْ: قُلْتُ يَا رَسُولَ اللهِ، إِنْ وَافَقْتُ لَيْلَةَ الْقَدْرِ مَا أَقُولُ فِيهَا؟ قَالَ: قُولِي: «اللَّهُمَّ إِنَّكَ عَفُوٌّ كَرِيمٌ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي»',
+          note: 'أشهر ما يُدعى به في ليلة القدر، ويُكرَّر في الوتر والعشر كلها.'
+        }
+      ],
+      notes: [
+        {
+          t: 'قَالَ رَسُولُ اللهِ ﷺ: «تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْعَشْرِ الْأَوَاخِرِ مِنْ رَمَضَانَ»',
+          ref: 'صحيح البخاري (٢٠٢٠)',
+          grade: 'صحيح',
+          label: 'كيف تطلبها'
+        }
+      ]
+    },
+    {
+      id: 'witr',
+      title: 'الوتر',
+      sub: 'قنوت الوتر وما بعده',
+      items: [
+        {
+          t: 'اللَّهُمَّ اهْدِنِي فِيمَنْ هَدَيْتَ، وَعَافِنِي فِيمَنْ عَافَيْتَ، وَتَوَلَّنِي فِيمَنْ تَوَلَّيْتَ، وَبَارِكْ لِي فِيمَا أَعْطَيْتَ، وَقِنِي شَرَّ مَا قَضَيْتَ، إِنَّكَ تَقْضِي وَلَا يُقْضَى عَلَيْكَ، وَإِنَّهُ لَا يَذِلُّ مَنْ وَالَيْتَ، وَلَا يَعِزُّ مَنْ عَادَيْتَ، تَبَارَكْتَ رَبَّنَا وَتَعَالَيْتَ',
+          ref: 'سنن أبي داود (١٤٢٥) — وسنن الترمذي (٤٦٤)',
+          grade: 'صحيح',
+          attr: 'رواه أبو داود والترمذي',
+          note: 'علّمه النبي ﷺ للحسن بن علي رضي الله عنهما يقوله في قنوت الوتر.'
+        },
+        {
+          t: 'سُبْحَانَ الْمَلِكِ الْقُدُّوسِ',
+          ref: 'سنن أبي داود (١٤٣٠)',
+          grade: 'صحيح',
+          attr: 'رواه أبو داود',
+          note: 'كان النبي ﷺ يقوله إذا سلّم من الوتر.'
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script>
+/* ============================================================
+   اختبارات المراحل: كل ٥ أيام + الاختبار الشامل
+   الأسئلة بتتبني من محتوى التطبيق نفسه (الآيات والأحاديث والقصص)،
+   مش من معلومة عامة، فكل سؤال جوابه موجود في اللي قريته.
+   ============================================================ */
+(function (global) {
+  const E = {};
+  const AR_D = '٠١٢٣٤٥٦٧٨٩';
+  E.ar = (n) => String(n).replace(/[0-9]/g, (d) => AR_D[+d]);
+
+  const content = () => global.RC_CONTENT || {};
+  const allDays = () => content().days || [];
+  const allHadiths = () => content().hadiths || [];
+  const allStories = () => global.RC_STORIES || [];
+  const allSahaba = () => global.RC_SAHABA || [];
+
+  E.BLOCK = 5;
+  E.BLOCKS = 6;
+
+  /* ---------- أدوات نص ---------- */
+  const MARKS = /[\u064B-\u065F\u0670\u0671\u06D6-\u06ED\u08F0-\u08F3\u0640]/g;
+  const WAQF = /[\u06D6-\u06ED\u08F0-\u08F3]/;
+  const PUNCT = /[«»﴿﴾\[\]()،.:؛؟!"'\u061B\u061F\u060C]/g;
+  const norm = (w) => String(w == null ? '' : w).replace(MARKS, '').replace(PUNCT, '').trim();
+  const stripEdge = (w) => String(w || '').replace(/^[«»﴿﴾\[\]()،.:؛؟!"'\u061B\u061F\u060C]+/, '')
+    .replace(/[«»﴿﴾\[\]()،.:؛؟!"'\u061B\u061F\u060C]+$/, '');
+  const words = (t) => String(t || '').split(/\s+/).filter(Boolean);
+
+  const STOP = {};
+  ('الذين الذين الذي التي اللذين اللواتي كان كانت كانوا يكون قال قالت قالوا على إلى فى في من ما هو هي هم هن لا لم لن ثم قد كل بعض بعد قبل بين عند لكم لهم له لها فيه فيها منه منها ذلك ذلكم هذا هذه هؤلاء أولئك الله ربنا ربكم ربك إنا إنه أنهم وأن وعلى وإلى ومن وما ولا وأنهم شيء شيئا أحد إذا حتى كما لكن لماذا متى كيف أين').split(/\s+/)
+    .forEach((w) => { STOP[norm(w)] = 1; });
+
+  function pickN(list, n, seed) {
+    const out = [];
+    const len = list.length;
+    if (!len || n <= 0) return out;
+    const step = 1 + (Math.abs(seed) % Math.max(1, len - 1));
+    let i = Math.abs(seed * 7 + 3) % len;
+    let guard = 0;
+    while (out.length < n && guard++ < len * 5) {
+      const v = list[i % len];
+      if (out.indexOf(v) < 0) out.push(v);
+      i += step;
+    }
+    for (let k = 0; k < len && out.length < n; k++) if (out.indexOf(list[k]) < 0) out.push(list[k]);
+    return out;
+  }
+
+  function arrange(correct, distractors, seed) {
+    const opts = [];
+    distractors.forEach((x) => { if (x && x !== correct && opts.indexOf(x) < 0) opts.push(x); });
+    const cut = opts.slice(0, 3);
+    while (cut.length < 3) cut.push('—');
+    const pos = Math.abs(seed) % 4;
+    const o = [];
+    let k = 0;
+    for (let i = 0; i < 4; i++) o.push(i === pos ? correct : cut[k++]);
+    return { o, a: pos };
+  }
+
+  /* يختار كلمة مميزة في النص يتحط مكانها فراغ */
+  function blankOf(text, seed, minFrac) {
+    const ws = words(text);
+    if (ws.length < 4) return null;
+    const ns = ws.map(norm);
+    const count = {};
+    ns.forEach((b) => { if (b) count[b] = (count[b] || 0) + 1; });
+    const from = Math.max(1, Math.floor(ws.length * (minFrac || 0)));
+    const cands = [];
+    for (let i = from; i < ws.length; i++) {
+      const b = ns[i];
+      if (!b || b.length < 5) continue;
+      if (count[b] !== 1) continue;
+      if (STOP[b]) continue;
+      if (WAQF.test(ws[i])) continue;
+      cands.push(i);
+    }
+    if (!cands.length) return null;
+    cands.sort((x, y) => ns[y].length - ns[x].length);
+    const top = cands.slice(0, Math.min(4, cands.length));
+    const idx = top[Math.abs(seed) % top.length];
+    const shown = stripEdge(ws[idx]);
+    const tail = (ws[idx].match(/[»﴾]+$/) || [''])[0];
+    return {
+      idx,
+      answer: shown,
+      q: ws.map((w, k) => (k === idx ? '⬜' + tail : w)).join(' '),
+      banned: ns.filter(Boolean)
+    };
+  }
+
+  function similar(a, b) {
+    if (a === b) return true;
+    if (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5)) return true;
+    return false;
+  }
+
+  function distractors(poolTexts, banned, correct, seed, need) {
+    const len = correct.length;
+    const used = {};
+    banned.forEach((b) => { used[b] = 1; });
+    const cand = [];
+    poolTexts.forEach((t) => words(t).forEach((w) => {
+      const b = norm(w);
+      if (!b || b.length < 4) return;
+      if (STOP[b]) return;
+      if (WAQF.test(w)) return;
+      if (b.length < len - 2 || b.length > len + 3) return;
+      if (used[b]) return;
+      if (similar(b, correct)) return;
+      used[b] = 1;
+      cand.push(stripEdge(w));
+    }));
+    return pickN(cand, need || 3, seed);
+  }
+
+  function refShort(h) {
+    const r = String(h.ref || '');
+    const book = /صحيح البخاري/.test(r) ? 'صحيح البخاري'
+      : /صحيح مسلم/.test(r) ? 'صحيح مسلم'
+        : /سنن أبي داود/.test(r) ? 'سنن أبي داود'
+          : /سنن الترمذي/.test(r) ? 'سنن الترمذي'
+            : /سنن ابن ماجه/.test(r) ? 'سنن ابن ماجه'
+              : /سنن النسائي/.test(r) ? 'سنن النسائي' : '';
+    const m = r.match(/\(([0-9٠-٩]{1,5})\)/);
+    if (book && m) return book + ' (' + m[1] + ')';
+    if (m && h.attr) return h.attr + ' (' + m[1] + ')';
+    return h.attr || r.split(/[،.]/)[0].slice(0, 60);
+  }
+
+  /* يشيل اسم الصحابي من المقتطف عشان السؤال مايبقاش ببلاش */
+  function redact(text, who) {
+    const core = String(who || '').replace(/\s*رضي الله.*$/, '').trim();
+    if (!core) return text;
+    const parts = core.split(/\s+/);
+    let out = String(text);
+    [core, parts.slice(0, 3).join(' '), parts.slice(0, 2).join(' '), parts[0]].forEach((p) => {
+      if (p && p.length > 2) out = out.split(p).join('…');
+    });
+    return out;
+  }
+
+  /* مقتطف من القصة، بشرط مايكونش فيه الإجابة */
+  function excerptFor(item, avoid, max) {
+    const body = Array.isArray(item.body) ? item.body : [item.body || ''];
+    const av = avoid ? norm(avoid).split(/\s+/).slice(0, 3).join(' ') : '';
+    const clean = body.map((p) => String(p || '').trim()).filter(Boolean);
+    const ok = av ? clean.filter((p) => norm(p).indexOf(av) < 0) : clean;
+    if (!ok.length) return null;
+    let t = ok[0];
+    const lim = max || 150;
+    if (t.length > lim) t = t.slice(0, lim).replace(/\s+\S*$/, '') + ' …';
+    return t;
+  }
+
+  /* ---------- أنواع الأسئلة ---------- */
+  function qAyahBlank(day, ai, seed, pool) {
+    const a = day.ayat[ai];
+    if (!a) return null;
+    const b = blankOf(a.t, seed, 0);
+    if (!b) return null;
+    const ds = distractors(pool, b.banned, norm(b.answer), seed + 5);
+    if (ds.length < 3) return null;
+    const ar2 = arrange(b.answer, ds, seed);
+    return {
+      kind: 'ayah', prompt: 'أكمل الآية',
+      q: b.q, o: ar2.o, a: ar2.a,
+      ref: 'سورة ' + day.name + ' · ' + a.k,
+      note: a.t
+    };
+  }
+
+  function qSurah(day, ai, seed, maxDay) {
+    const a = day.ayat[ai];
+    if (!a) return null;
+    if (words(a.t).length < 5) return null;
+    const names = [];
+    allDays().forEach((d) => {
+      if (d.name === day.name) return;
+      if (maxDay && d.d > maxDay) return;
+      if (names.indexOf(d.name) < 0) names.push(d.name);
+    });
+    if (names.length < 3) {
+      allDays().forEach((d) => { if (d.name !== day.name && names.indexOf(d.name) < 0) names.push(d.name); });
+    }
+    const ar2 = arrange(day.name, pickN(names, 3, seed), seed);
+    return {
+      kind: 'surah', prompt: 'الآية دي في أي سورة؟',
+      q: a.t, o: ar2.o, a: ar2.a,
+      ref: 'سورة ' + day.name + ' · ' + a.k,
+      note: 'الآية ' + a.k + ' من سورة ' + day.name
+    };
+  }
+
+  function qHadithBlank(h, seed, pool) {
+    if (!h) return null;
+    const raw = String(h.t || '');
+    const qi = raw.indexOf('«');
+    const seg = qi >= 0 ? raw.slice(qi) : raw;
+    if (words(seg).length < 6) return null;
+    const b = blankOf(seg, seed, qi >= 0 ? 0 : 0.45);
+    if (!b) return null;
+    const ds = distractors(pool, b.banned, norm(b.answer), seed + 3);
+    if (ds.length < 3) return null;
+    const ar2 = arrange(b.answer, ds, seed);
+    return {
+      kind: 'hadith', prompt: 'أكمل الحديث',
+      q: (qi > 0 ? '… ' : '') + b.q, o: ar2.o, a: ar2.a,
+      ref: refShort(h) + (h.grade ? ' · ' + h.grade : ''),
+      note: raw
+    };
+  }
+
+  function qStoryTitle(item, seed, maxDay) {
+    if (!item) return null;
+    const q = excerptFor(item, item.title);
+    if (!q) return null;
+    const others = allStories().filter((x) => x.d !== item.d && x.d <= maxDay).map((x) => x.title);
+    const ar2 = arrange(item.title, pickN(others, 3, seed), seed);
+    return {
+      kind: 'story', prompt: 'القصة دي عنوانها إيه؟',
+      q, o: ar2.o, a: ar2.a,
+      ref: 'قصة يوم ' + E.ar(item.d), note: item.title
+    };
+  }
+
+  function qSahabaWho(item, seed, maxDay) {
+    if (!item) return null;
+    const body = (Array.isArray(item.body) ? item.body : [item.body || ''])
+      .map((x) => String(x || '').trim()).filter(Boolean);
+    const core = norm(String(item.who || '').replace(/\s*رضي الله.*$/, ''));
+    const key = core.split(/\s+/).slice(0, 2).join(' ');
+    const own = body.filter((x) => norm(x).indexOf(key) >= 0);
+    if (!own.length) return null;
+    let q = excerptFor({ body: own.map((x) => redact(x, item.who)) }, null, 170);
+    if (!q) return null;
+    const others = allSahaba().filter((x) => x.d !== item.d && x.d <= maxDay).map((x) => x.who);
+    const ar2 = arrange(item.who, pickN(others, 3, seed), seed);
+    return {
+      kind: 'sahaba', prompt: 'مين صاحب الموقف ده؟',
+      q, o: ar2.o, a: ar2.a,
+      ref: 'من الصحابة · يوم ' + E.ar(item.d), note: item.who
+    };
+  }
+
+  function qSahabaTheme(item, seed, maxDay) {
+    if (!item || !item.theme) return null;
+    const q = excerptFor(item, item.theme);
+    if (!q) return null;
+    const others = allSahaba().filter((x) => x.d !== item.d && x.d <= maxDay && x.theme).map((x) => x.theme);
+    const ar2 = arrange(item.theme, pickN(others, 3, seed), seed);
+    return {
+      kind: 'theme', prompt: 'الموقف ده بيربّي فينا إيه؟',
+      q, o: ar2.o, a: ar2.a,
+      ref: 'من الصحابة · يوم ' + E.ar(item.d), note: item.theme
+    };
+  }
+
+  /* ---------- أسئلة البلوك ---------- */
+  E.blockDays = function (b) {
+    const from = (b - 1) * E.BLOCK + 1;
+    return allDays().filter((d) => d.d >= from && d.d <= from + E.BLOCK - 1);
+  };
+
+  E.blockQuestions = function (b) {
+    const ds = E.blockDays(b);
+    if (ds.length < E.BLOCK) return [];
+    const maxDay = b * E.BLOCK;
+    const hs = allHadiths().slice((b - 1) * E.BLOCK, b * E.BLOCK);
+    const sts = allStories().filter((x) => x.d <= maxDay && x.d > maxDay - E.BLOCK);
+    const shs = allSahaba().filter((x) => x.d <= maxDay && x.d > maxDay - E.BLOCK);
+    const pool = [];
+    ds.forEach((d) => d.ayat.forEach((a) => pool.push(a.t)));
+    hs.forEach((h) => pool.push(h.t));
+
+    const qs = [];
+    const usedAyah = {};
+
+    // ٣ × أكمل آية — من تلات أيام مختلفة
+    const plan = [[0, 1], [2, 2], [4, 3]];
+    for (let k = 0; k < plan.length; k++) {
+      let q = null;
+      for (let t = 0; t < ds.length && !q; t++) {
+        const day = ds[(plan[k][0] + t) % ds.length];
+        for (let ai = 0; ai < day.ayat.length && !q; ai++) {
+          const a = day.ayat[(plan[k][1] + ai) % day.ayat.length];
+          if (usedAyah[a.k]) continue;
+          const cand = qAyahBlank(day, (plan[k][1] + ai) % day.ayat.length, k * 3 + 1, pool);
+          if (cand) { q = cand; usedAyah[a.k] = 1; }
+        }
+      }
+      if (q) qs.push(q);
+    }
+
+    // ٢ × من أي سورة
+    const surahPlan = [[1, 0], [3, 4]];
+    surahPlan.forEach((p, k) => {
+      let q = null;
+      for (let t = 0; t < ds.length && !q; t++) {
+        const day = ds[(p[0] + t) % ds.length];
+        for (let ai = 0; ai < day.ayat.length && !q; ai++) {
+          const cand = qSurah(day, (p[1] + ai) % day.ayat.length, k * 5 + 2, maxDay);
+          if (cand) q = cand;
+        }
+      }
+      if (q) qs.push(q);
+    });
+
+    // ٢ × أكمل حديث — من غير تكرار نفس المتن
+    const matns = [];
+    const hadPlan = [1, 3, 0, 2, 4];
+    for (let k = 0; k < 2; k++) {
+      let q = null;
+      for (let t = 0; t < hadPlan.length && !q; t++) {
+        const h = hs[hadPlan[(k * 2 + t) % hadPlan.length]];
+        if (!h) continue;
+        const mt = norm(String(h.t).slice(String(h.t).indexOf('«')));
+        if (matns.some((x) => x.slice(0, 40) === mt.slice(0, 40))) continue;
+        const cand = qHadithBlank(h, k * 7 + 2, pool);
+        if (cand) { q = cand; matns.push(mt); }
+      }
+      if (q) qs.push(q);
+    }
+
+    // ٢ × عنوان قصة
+    [0, 4, 2].slice(0, 3).forEach((si, k) => {
+      if (k >= 2) return;
+      const q = qStoryTitle(sts[si], k * 11 + 1, maxDay);
+      if (q) qs.push(q);
+    });
+
+    // ١ × من الصحابة
+    let sq = null;
+    for (let t = 0; t < shs.length && !sq; t++) {
+      sq = qSahabaWho(shs[(1 + t) % shs.length], b * 13 + 3, maxDay);
+    }
+    if (sq) qs.push(sq);
+
+    return qs;
+  };
+
+  /* ---------- الاختبار الشامل ---------- */
+  E.finalQuestions = function () {
+    const ds = allDays();
+    const hs = allHadiths();
+    const sts = allStories();
+    const shs = allSahaba();
+    const pool = [];
+    ds.forEach((d) => d.ayat.forEach((a) => pool.push(a.t)));
+    hs.forEach((h) => pool.push(h.t));
+
+    const qs = [];
+    const usedAyah = {};
+
+    // ٨ × أكمل آية موزعة على الشهر
+    [0, 4, 9, 13, 18, 21, 25, 29].forEach((di, k) => {
+      let q = null;
+      for (let t = 0; t < ds.length && !q; t++) {
+        const day = ds[(di + t) % ds.length];
+        for (let ai = 0; ai < day.ayat.length && !q; ai++) {
+          const a = day.ayat[(k * 2 + 1 + ai) % day.ayat.length];
+          if (usedAyah[a.k]) continue;
+          const cand = qAyahBlank(day, (k * 2 + 1 + ai) % day.ayat.length, k * 4 + 3, pool);
+          if (cand) { q = cand; usedAyah[a.k] = 1; }
+        }
+      }
+      if (q) qs.push(q);
+    });
+
+    // ٤ × من أي سورة
+    [2, 8, 16, 24].forEach((di, k) => {
+      let q = null;
+      for (let t = 0; t < ds.length && !q; t++) {
+        const day = ds[(di + t) % ds.length];
+        for (let ai = 0; ai < day.ayat.length && !q; ai++) {
+          const cand = qSurah(day, (k + 2 + ai) % day.ayat.length, k * 6 + 1, 30);
+          if (cand) q = cand;
+        }
+      }
+      if (q) qs.push(q);
+    });
+
+    // ٦ × أكمل حديث
+    const matns = [];
+    [0, 5, 10, 15, 21, 27].forEach((hi, k) => {
+      let q = null;
+      for (let t = 0; t < hs.length && !q; t++) {
+        const h = hs[(hi + t) % hs.length];
+        const mt = norm(String(h.t).slice(String(h.t).indexOf('«')));
+        if (matns.some((x) => x.slice(0, 40) === mt.slice(0, 40))) continue;
+        const cand = qHadithBlank(h, k * 9 + 4, pool);
+        if (cand) { q = cand; matns.push(mt); }
+      }
+      if (q) qs.push(q);
+    });
+
+    // ٥ × عنوان قصة
+    [1, 7, 14, 20, 26].forEach((si, k) => {
+      const q = qStoryTitle(sts[si], k * 12 + 2, 30);
+      if (q) qs.push(q);
+    });
+
+    // ٣ × من الصحابة + ٢ × عبرة
+    [0, 9, 19].forEach((si, k) => {
+      let q = null;
+      for (let t = 0; t < shs.length && !q; t++) q = qSahabaWho(shs[(si + t) % shs.length], k * 15 + 5, 30);
+      if (q) qs.push(q);
+    });
+    [4, 23].forEach((si, k) => {
+      let q = null;
+      for (let t = 0; t < shs.length && !q; t++) q = qSahabaTheme(shs[(si + t) % shs.length], k * 17 + 7, 30);
+      if (q) qs.push(q);
+    });
+
+    return qs;
+  };
+
+  /* ---------- فتح البلوكات ---------- */
+  E.dayKey = function (b, k) {
+    const start = (global.Store ? Store.plan().ramadan_start : null)
+      || (global.RC_CONFIG || {}).DEFAULT_RAMADAN_START || '2027-02-08';
+    const n = (b - 1) * E.BLOCK + k;
+    return global.UI ? UI.addDays(start, n - 1) : start;
+  };
+
+  E.dayDone = function (iso) {
+    if (!global.Store || !global.UI) return false;
+    const log = Store.logFor(iso);
+    const w = log.worship || {};
+    if (Number(log.parts) > 0) return true;
+    if (w.hadith || w.adhkar || w.taraweeh || w.qiyam || w.witr) return true;
+    return Store.reflectionsFor(iso).some((r) => String(r.note || '').trim());
+  };
+
+  E.blockDone = function (b) {
+    let n = 0;
+    for (let k = 1; k <= E.BLOCK; k++) if (E.dayDone(E.dayKey(b, k))) n++;
+    return n;
+  };
+
+  E.monthDone = function () {
+    let n = 0;
+    for (let d = 1; d <= 30; d++) {
+      if (E.dayDone(E.dayKey(Math.ceil(d / E.BLOCK), ((d - 1) % E.BLOCK) + 1))) n++;
+    }
+    return n;
+  };
+
+  global.RC_EXAMS = E;
+})(window);
+</script>
+<script>
+/* ============================================================
+   الأدعية + اختبارات المراحل + الاختبار الشامل
+   ============================================================ */
+(function (global) {
+  const V = global.Views = global.Views || {};
+  const E = global.RC_EXAMS;
+  const origQuiz = V.quiz;
+
+  /* ---------------- نسخ نص ---------------- */
+  function copyText(t) {
+    return new Promise((resolve) => {
+      const done = (ok) => resolve(ok);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(t).then(() => done(true)).catch(() => done(fallback(t)));
+          return;
+        }
+      } catch (e) { /* fallback */ }
+      done(fallback(t));
+    });
+    function fallback(txt) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        return true;
+      } catch (e) { return false; }
+    }
+  }
+
+  /* ============================================================
+     الأدعية
+     ============================================================ */
+  V.dua = function (root) {
+    const D = global.RC_DUAS || { sections: [] };
+    const secs = D.sections || [];
+    let count = 0;
+    secs.forEach((s) => { count += (s.items || []).length; });
+
+    const card = (it, i) => `
+      <section class="card dua-card" style="margin-top:10px">
+        <div class="ayah-text sm dua-text">${UI.esc(it.t)}</div>
+        ${it.context ? `<details class="fold"><summary>الحديث كامل</summary><div class="tafsir">${UI.esc(it.context)}</div></details>` : ''}
+        ${it.note ? `<div class="dua-note">${UI.esc(it.note)}</div>` : ''}
+        <div class="source">
+          <span class="tag">${UI.esc(it.grade || '')}</span>
+          <span>${UI.esc(it.attr || '')}</span>
+          <span>${UI.esc(it.ref || '')}</span>
+        </div>
+        <div class="row" style="gap:8px;margin-top:12px">
+          <button class="btn sm ghost" data-copy="${i}">نسخ</button>
+          <button class="btn sm ghost" data-say="${i}">🔊 اسمع</button>
+        </div>
+      </section>`;
+
+    const note = (n, i) => `
+      <section class="card" style="margin-top:10px">
+        <div class="card-title"><h2>${UI.esc(n.label || 'فائدة')}</h2><span class="pill gold">${UI.esc(n.grade || '')}</span></div>
+        <div class="ayah-text sm dua-text">${UI.esc(n.t)}</div>
+        <div class="source"><span>${UI.esc(n.ref || '')}</span></div>
+        <div class="row" style="gap:8px;margin-top:12px">
+          <button class="btn sm ghost" data-copy="${i}">نسخ</button>
+          <button class="btn sm ghost" data-say="${i}">🔊 اسمع</button>
+        </div>
+      </section>`;
+
+    // فهرس النصوص للنسخ والقراءة الصوتية
+    const texts = {};
+    let n = 0;
+    secs.forEach((s) => {
+      (s.items || []).forEach((it) => { texts['d' + n] = it.t; n++; });
+      (s.notes || []).forEach((it) => { texts['d' + n] = it.t; n++; });
+    });
+
+    let k = 0;
+    const blocks = secs.map((s) => {
+      const cards = [];
+      (s.items || []).forEach((it) => { cards.push(card(it, 'd' + (k++))); });
+      (s.notes || []).forEach((it) => { cards.push(note(it, 'd' + (k++))); });
+      return `
+        <div class="section-head" style="margin-top:18px">
+          <h2>${UI.esc(s.title)}</h2>
+          <span class="tiny muted">${UI.esc(s.sub || '')}</span>
+        </div>
+        ${cards.join('')}`;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="section-head">
+        <h2>الأدعية</h2>
+        <span class="hint">${E.ar(count)} أدعية بمصادرها</span>
+      </div>
+      <div class="note">
+        <b>كل دعاء بمرجعه</b>
+        <span>${UI.esc((D.meta || {}).note || '')}</span>
+      </div>
+      ${blocks}
+      <p class="tiny muted center" style="margin:16px 0 0">
+        الأدعية من كتب السنة، والدرجة مكتوبة زي ما أهل العلم قالوها.
+      </p>
+      <div style="height:10px"></div>
+    `;
+
+    root.querySelectorAll('[data-copy]').forEach((b) => {
+      b.onclick = async () => {
+        const ok = await copyText(texts[b.dataset.copy] || '');
+        UI.toast(ok ? 'اتنسخ — تقدر تلزقه في أي مكان' : 'مش قادر أنسخ');
+      };
+    });
+    root.querySelectorAll('[data-say]').forEach((b) => {
+      b.onclick = () => UI.speak(texts[b.dataset.say] || '', b, '🔊 اسمع');
+    });
+  };
+
+  /* ============================================================
+     الاختبارات: قائمة البلوكات + الاختبار الشامل + اختبار الجزء
+     ============================================================ */
+  V._bq = V._bq || null;
+  V._fq = V._fq || null;
+
+  function pct(a, b) { return UI.pct(a, b); }
+
+  function phrase(p, final) {
+    if (p >= 90) return final ? 'ما شاء الله، ختمت الشهر.' : 'ما شاء الله، قراءة واعية.';
+    if (p >= 75) return 'كويس جدًا، راجع اللي غلطت فيه.';
+    if (p >= 50) return 'تمام، بس محتاج مراجعة.';
+    return final ? 'راجع الشهر تاني، مش مشكلة.' : 'راجع الأيام دي تاني، مش مشكلة.';
+  }
+
+  function blockRow(b) {
+    const done = E.blockDone(b);
+    const open = done >= E.BLOCK;
+    const rec = (Store.data.exams || {})['b' + b];
+    const from = (b - 1) * E.BLOCK + 1;
+    const to = b * E.BLOCK;
+    const title = 'اختبار الأيام ' + E.ar(from) + '-' + E.ar(to);
+    let sub;
+    if (!open) sub = E.ar(done) + ' من ٥ أيام · فاضل ' + E.ar(E.BLOCK - done);
+    else if (rec) sub = 'أعلى نتيجة ' + E.ar(rec.score) + ' من ' + E.ar(rec.total);
+    else sub = 'جاهز — ١٠ أسئلة';
+    return `
+      <button class="exam-row ${rec ? 'done' : ''}" data-b="${b}" ${open ? '' : 'disabled'}>
+        <span class="exam-badge">${E.ar(from)}-${E.ar(to)}</span>
+        <span class="grow">
+          <span class="exam-name">${title}</span>
+          <span class="exam-sub">${sub}</span>
+        </span>
+        <span class="exam-go">${open ? (rec ? 'تاني' : 'ابدأ') : 'لسه'}</span>
+      </button>`;
+  }
+
+  function juzPicker(root) {
+    const max = Math.max(0, Math.min(30, Math.floor(Number(Store.data.logs.reduce((s, l) => s + (Number(l.parts) || 0), 0)) || 0)));
+    const list = [];
+    for (let i = 1; i <= Math.max(max, 1); i++) list.push(i);
+    return `
+      <div class="section-head" style="margin-top:18px"><h2>اختبار الجزء</h2><span class="hint">١٥ سؤال</span></div>
+      <div class="card">
+        <div style="font-size:14px;line-height:1.9">اختار الجزء اللي قريته، وهجيبلك ١٥ سؤال اختياري عليه.</div>
+        <div class="tiny muted" style="margin-top:8px">${max ? 'قريت لحد دلوقتي ' + UI.num(max) + ' جزء' : 'لسه مسجلتش قراءة — سجّل الجزء الأول من الصفحة الرئيسية'}</div>
+      </div>
+      <div class="grid-3" style="margin-top:12px">
+        ${list.map((j) => `<button class="btn sm ghost" data-juz="${j}">جزء ${UI.num(j)}</button>`).join('')}
+      </div>`;
+  }
+
+  function bindJuz(root) {
+    root.querySelectorAll('[data-juz]').forEach((b) => {
+      b.onclick = () => {
+        const j = Number(b.dataset.juz);
+        const bank = global.RC_QUIZ || [];
+        if (!bank.find((x) => Number(x.j) === j)) return UI.toast('أسئلة الجزء ده لسه مش جاهزة');
+        V._quiz = { j, i: 0, ans: [] };
+        global.App.render();
+      };
+    });
+  }
+
+  function examHome(root) {
+    const m = Logic.math(Store.plan(), Store.data.logs, UI.todayISO());
+    const monthDone = E.monthDone();
+    const finalRec = (Store.data.exams || {}).final;
+    const finalOpen = m.phase === 'after' || (m.phase === 'during' && m.dayIdx >= 30);
+    const rows = [];
+    for (let b = 1; b <= E.BLOCKS; b++) rows.push(blockRow(b));
+
+    root.innerHTML = `
+      <div class="section-head"><h2>اختبر نفسك</h2><span class="hint">من اللي قريته</span></div>
+
+      <section class="card">
+        <div class="card-title"><h2>اختبارات الشهر</h2><span class="hint">كل ٥ أيام</span></div>
+        <p class="tiny muted" style="margin:0 0 6px">كل اختبار بيتفتح لما تسجّل أيامه الخمسة: قرآن، حديث، أو تأمل مكتوب.</p>
+        <div class="exam-list">${rows.join('')}</div>
+      </section>
+
+      <section class="card exam-final ${finalOpen ? 'on' : ''}">
+        <div class="row" style="gap:14px;align-items:flex-start">
+          <span class="exam-seal">✧</span>
+          <div class="grow">
+            <div class="tiny" style="color:var(--gold)">يوم ٣٠ · آخر الشهر</div>
+            <div style="font-size:16px;font-weight:600;margin-top:2px">الاختبار الشامل</div>
+            <div class="tiny muted" style="margin-top:4px">٢٨ سؤال على الشهر كله: الآيات والأحاديث والقصص.</div>
+          </div>
+        </div>
+        <div class="bar" style="margin-top:12px"><i style="width:${pct(monthDone, 30)}%"></i></div>
+        <div class="row between tiny muted" style="margin-top:6px">
+          <span>${E.ar(monthDone)} يوم متسجل من ٣٠</span>
+          <span>${finalRec ? 'أعلى نتيجة ' + E.ar(finalRec.score) + ' من ' + E.ar(finalRec.total) : ''}</span>
+        </div>
+        <button class="btn ${finalOpen ? 'gold' : 'ghost'} block" id="final-go" style="margin-top:12px" ${finalOpen ? '' : 'disabled'}>
+          ${finalOpen ? (finalRec ? 'جرّبه تاني' : 'ابدأ الاختبار الشامل') : 'بيفتح يوم ٣٠'}
+        </button>
+        ${finalOpen ? '' : `<p class="tiny muted" style="margin:8px 0 0">${m.phase === 'during' ? 'فاضل ' + E.ar(Math.max(0, 30 - m.dayIdx)) + ' يوم' : 'بيبدأ مع رمضان'}</p>`}
+      </section>
+
+      ${juzPicker(root)}
+      <div style="height:10px"></div>
+    `;
+
+    root.querySelectorAll('[data-b]').forEach((b) => {
+      b.onclick = () => {
+        V._bq = { b: Number(b.dataset.b), i: 0, ans: [] };
+        global.App.render();
+      };
+    });
+    const fg = root.querySelector('#final-go');
+    if (fg && finalOpen) {
+      fg.onclick = () => { V._fq = { i: 0, ans: [] }; global.App.render(); };
+    }
+    bindJuz(root);
+  }
+
+  /* ---------- شاشة سؤال ---------- */
+  function questionHTML(state, qs, title) {
+    const q = qs[state.i];
+    const chosen = state.ans[state.i];
+    const isText = q.kind === 'ayah' || q.kind === 'hadith';
+    const body = UI.esc(q.q).replace(/⬜/g, '<span class="blank"></span>');
+    return `
+      <div class="section-head"><h2>${title}</h2><span class="hint">سؤال ${E.ar(state.i + 1)} من ${E.ar(qs.length)}</span></div>
+      <div class="bar" style="margin-bottom:12px"><i style="width:${pct(state.i, qs.length)}%"></i></div>
+      <section class="card">
+        <div class="q-prompt">${UI.esc(q.prompt)}</div>
+        <div class="q-body ${isText ? 'ayah' : ''}">${body}</div>
+        <div class="q-opts">
+          ${q.o.map((o, ix) => `<button class="qopt ${chosen === ix ? 'on' : ''}" data-ix="${ix}">${UI.esc(o)}</button>`).join('')}
+        </div>
+      </section>
+      <button class="btn gold block" id="next" style="margin-top:14px" ${chosen === undefined ? 'disabled' : ''}>
+        ${state.i + 1 === qs.length ? 'صحّح الاختبار' : 'التالي'}
+      </button>
+      <button class="btn ghost block" id="quit" style="margin-top:8px">اقفل الاختبار</button>
+      <div style="height:10px"></div>`;
+  }
+
+  function bindQuestion(root, state, qs, onDone) {
+    root.querySelectorAll('[data-ix]').forEach((b) => {
+      b.onclick = () => { state.ans[state.i] = Number(b.dataset.ix); global.App.render(); };
+    });
+    const nx = root.querySelector('#next');
+    if (nx && state.ans[state.i] !== undefined) {
+      nx.onclick = () => {
+        if (state.i + 1 < qs.length) { state.i += 1; global.App.render(); }
+        else onDone();
+      };
+    }
+    root.querySelector('#quit').onclick = () => { V._bq = null; V._fq = null; global.App.render(); };
+  }
+
+  function reviewHTML(qs, ans) {
+    const wrong = qs.map((q, i) => ({ q, i })).filter((x) => ans[x.i] !== x.q.a);
+    if (!wrong.length) {
+      return `<section class="card" style="margin-top:12px"><div class="center" style="font-size:14px">كل الإجابات صح — ما شاء الله.</div></section>`;
+    }
+    return `
+      <div class="section-head" style="margin-top:16px"><h2>اللي غلطت فيه</h2><span class="hint">${E.ar(wrong.length)} من ${E.ar(qs.length)}</span></div>
+      ${wrong.map(({ q, i }) => {
+        const isText = q.kind === 'ayah' || q.kind === 'hadith';
+        return `
+        <section class="card" style="margin-top:10px">
+          <div class="q-prompt">${UI.esc(q.prompt)}</div>
+          <div class="q-body ${isText ? 'ayah small' : 'small'}">${UI.esc(q.q).replace(/⬜/g, '<span class="blank"></span>')}</div>
+          <div class="note" style="margin-top:10px"><b>الصح</b><span>${UI.esc(q.o[q.a])}</span></div>
+          <div class="source"><span class="tag">${UI.esc(q.ref || '')}</span></div>
+        </section>`;
+      }).join('')}`;
+  }
+
+  function saveExam(key, score, total, ans) {
+    const prev = (Store.data.exams || {})[key];
+    const rec = {
+      score, total, answers: ans,
+      at: new Date().toISOString()
+    };
+    if (prev && Number(prev.score) >= score) {
+      rec.score = prev.score; rec.total = prev.total;
+    }
+    if (Store.saveExam) Store.saveExam(key, rec);
+  }
+
+  /* ---------- بلوك ٥ أيام ---------- */
+  function renderBlock(root) {
+    const st = V._bq;
+    const qs = E.blockQuestions(st.b);
+    if (!qs.length) {
+      V._bq = null;
+      return examHome(root);
+    }
+    const from = (st.b - 1) * E.BLOCK + 1;
+    const title = 'الأيام ' + E.ar(from) + '-' + E.ar(st.b * E.BLOCK);
+
+    if (st.i < qs.length) {
+      root.innerHTML = questionHTML(st, qs, title);
+      bindQuestion(root, st, qs, () => {
+        const score = qs.filter((q, i) => st.ans[i] === q.a).length;
+        saveExam('b' + st.b, score, qs.length, st.ans);
+        st.i = qs.length;
+        st.score = score;
+        global.App.render();
+      });
+      return;
+    }
+
+    // النتيجة
+    const score = qs.filter((q, i) => st.ans[i] === q.a).length;
+    const p = pct(score, qs.length);
+    root.innerHTML = `
+      <div class="section-head"><h2>نتيجة ${title}</h2><span class="hint">${E.ar(score)} من ${E.ar(qs.length)}</span></div>
+      <section class="card center">
+        <div class="ring" style="--p:${p};margin:6px auto"><b>${E.ar(p)}%</b></div>
+        <div style="font-size:15px;margin-top:10px">${E.ar(score)} صح من ${E.ar(qs.length)}</div>
+        <div class="tiny muted" style="margin-top:6px">${phrase(p, false)}</div>
+      </section>
+      ${reviewHTML(qs, st.ans)}
+      <div class="grid-2" style="margin-top:14px">
+        <button class="btn ghost" id="again">جرّب تاني</button>
+        <button class="btn gold" id="back">رجوع</button>
+      </div>
+      <div style="height:10px"></div>
+    `;
+    root.querySelector('#again').onclick = () => { V._bq = { b: st.b, i: 0, ans: [] }; global.App.render(); };
+    root.querySelector('#back').onclick = () => { V._bq = null; global.App.render(); };
+  }
+
+  /* ---------- الاختبار الشامل ---------- */
+  function renderFinal(root) {
+    const st = V._fq;
+    const qs = E.finalQuestions();
+    if (!qs.length) { V._fq = null; return examHome(root); }
+
+    if (st.i < qs.length) {
+      root.innerHTML = questionHTML(st, qs, 'الاختبار الشامل');
+      bindQuestion(root, st, qs, () => {
+        const score = qs.filter((q, i) => st.ans[i] === q.a).length;
+        saveExam('final', score, qs.length, st.ans);
+        st.i = qs.length;
+        global.App.render();
+      });
+      return;
+    }
+
+    const score = qs.filter((q, i) => st.ans[i] === q.a).length;
+    const p = pct(score, qs.length);
+    const line = 'خلصت الاختبار الشامل في «رفيق رمضان»: ' + E.ar(score) + ' من ' + E.ar(qs.length) + ' (' + E.ar(p) + '٪) — ' + (p >= 75 ? 'الحمد لله' : 'وعلى الله التكلان');
+    root.innerHTML = `
+      <section class="hero exam-hero">
+        <div class="deco">✧</div>
+        <div class="kicker">الاختبار الشامل · رمضان كله</div>
+        <div class="portion"><em>${E.ar(score)}</em> من ${E.ar(qs.length)}</div>
+        <div class="sub">${phrase(p, true)}</div>
+        <div class="ring" style="--p:${p};margin:14px auto 4px"><b>${E.ar(p)}%</b></div>
+        <div class="tiny muted center">${E.ar(E.monthDone())} يوم متسجل من ٣٠</div>
+      </section>
+      <div class="grid-2" style="margin-top:12px">
+        <button class="btn gold" id="share">شارك النتيجة</button>
+        <button class="btn ghost" id="again">جرّب تاني</button>
+      </div>
+      ${reviewHTML(qs, st.ans)}
+      <button class="btn ghost block" id="back" style="margin-top:14px">رجوع</button>
+      <div style="height:10px"></div>
+    `;
+
+    root.querySelector('#share').onclick = async () => {
+      if (navigator.share) {
+        try { await navigator.share({ text: line }); return; } catch (e) { /* المستخدم قفل */ }
+      }
+      const ok = await copyText(line);
+      UI.toast(ok ? 'النتيجة اتنسخت — ابعتها لأي حد' : 'مش قادر أنسخ');
+    };
+    root.querySelector('#again').onclick = () => { V._fq = { i: 0, ans: [] }; global.App.render(); };
+    root.querySelector('#back').onclick = () => { V._fq = null; global.App.render(); };
+  }
+
+  /* ---------- الراوتر بتاع الصفحة ---------- */
+  V.quiz = function (root) {
+    if (V._bq) return renderBlock(root);
+    if (V._fq) return renderFinal(root);
+    if (V._quiz && origQuiz) return origQuiz(root);
+    return examHome(root);
+  };
+})(window);
+</script>
+<script>
+/* ============================================================
    تشغيل التطبيق: الدخول، التنقل، المزامنة، التذكيرات
    ============================================================ */
 (function (global) {
@@ -3762,7 +4878,7 @@ window.RC_SAHABA = [
   };
 
   const ROUTES = ['home', 'plan', 'quran', 'ayah', 'journal', 'stories', 'quiz', 'more',
-    'nights', 'report', 'reminders', 'settings', 'guide', 'about'];
+    'nights', 'report', 'reminders', 'settings', 'guide', 'about', 'dua'];
 
   const routeFromHash = () => {
     const h = (location.hash || '').replace(/^#\/?/, '');
