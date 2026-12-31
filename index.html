@@ -3630,6 +3630,7 @@ window.RC_SAHABA = [
   V.reminders = function (root) {
     const st = Store.settings();
     const r = st.reminders || { master: true, items: {} };
+    const todayISO = UI.todayISO();
     const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
 
     root.innerHTML = `
@@ -3646,9 +3647,13 @@ window.RC_SAHABA = [
         <div class="card-title"><h2>الأنواع</h2><span class="hint">وقت لكل نوع</span></div>
         ${REM_TYPES.map(([k, l]) => {
           const it = (r.items || {})[k] || { on: false, time: '20:00' };
+          const firedToday = it.lastFired === todayISO;
+          const status = firedToday ? 'اتبعت النهاردة ✓'
+            : it.on ? (r.master ? `هيوصلك الساعة ${it.time}` : 'مستني ما المفتاح الكبير يتفتح')
+            : 'مقفول';
           return `<div class="row between" style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)">
-            <div class="grow"><div style="font-size:13.5px">${l}</div></div>
-            <input class="input" type="time" data-time="${k}" value="${it.time}" style="width:110px">
+            <div class="grow"><div style="font-size:13.5px">${l}</div><div class="tiny muted">${UI.esc(status)}</div></div>
+            <input class="input" type="time" data-time="${k}" value="${it.time}" style="width:126px">
             <button class="chip ${it.on ? 'on' : ''}" data-on="${k}">${it.on ? 'مفتوح' : 'مقفول'}</button>
           </div>`;
         }).join('')}
@@ -3665,30 +3670,17 @@ window.RC_SAHABA = [
 
       <div class="note warn">
         <b>بصراحة</b>
-        <span>التذكيرات بتشتغل والتطبيق مفتوح أو في الخلفية القريبة. إشعار والتطبيق مقفول تمامًا محتاج سيرفر (Web Push) — ده اختياري وبعد ما الحسابات تخلص.</span>
+        <span>التذكير بيوصلك والتطبيق مفتوح، أو في الخلفية لو المتصفح لسه شغّال (بيفحص كل ٢٥ ثانية). لو قفلت التطبيق خالص مش هيوصلك إشعار، لأن ده محتاج سيرفر Web Push ولسه مش موجود. فخلي تنبيه الموبايل احتياطي، خصوصًا للفجر.</span>
       </div>
-      <p class="tiny muted center" style="margin-top:12px">مفيش تكرار: كل نوع بيبعت مرة واحدة في اليوم.</p>
+      <p class="tiny muted center" style="margin-top:12px">كل نوع بيبعت مرة واحدة في اليوم، وأول ما تفتح التطبيق بيلحق أي تذكير فات وقته النهاردة.</p>
     `;
 
     root.querySelector('[data-go="more"]').onclick = () => nav('more');
-    const rs = root.querySelector('#rstart');
-    const shift = (n) => {
-      const d = UI.parseISO(rs.value || Store.plan().ramadan_start);
-      d.setDate(d.getDate() + n);
-      rs.value = UI.iso(d);
-    };
-    root.querySelector('#rstart-minus').onclick = () => shift(-1);
-    root.querySelector('#rstart-plus').onclick = () => shift(1);
-    root.querySelector('#rstart-save').onclick = async () => {
-      if (!rs.value) return UI.toast('اختار تاريخ');
-      await Store.savePlan({ ramadan_start: rs.value });
-      UI.toast('اتحفظ — الخطة اتظبطت على ' + UI.fmtDate(rs.value));
-      global.App.render();
-    };
     root.querySelector('#master').onclick = async () => {
       r.master = !r.master;
       await Store.saveSettings({ reminders: r });
       global.App.render();
+      if (r.master && global.App.Reminders) global.App.Reminders.run('master-on');
     };
     root.querySelectorAll('[data-on]').forEach((b) => {
       b.onclick = async () => {
@@ -3707,7 +3699,9 @@ window.RC_SAHABA = [
         r.items[k] = r.items[k] || { on: true, time: '20:00' };
         r.items[k].time = inp.value;
         await Store.saveSettings({ reminders: r });
-        UI.toast('اتحفظ الوقت');
+        UI.toast('اتحفظ الوقت — ' + inp.value);
+        if (global.App.Reminders) global.App.Reminders.run('time-change');
+        global.App.render();
       };
     });
     root.querySelector('#ask-perm').onclick = async () => {
@@ -3716,7 +3710,7 @@ window.RC_SAHABA = [
       UI.toast(p === 'granted' ? 'تمام، الإشعارات مسموحة' : 'الإشعارات مرفوضة من المتصفح');
       global.App.render();
     };
-    root.querySelector('#test').onclick = () => global.App.notify('رفيق رمضان', 'ده شكل التذكير. جاهز؟');
+    root.querySelector('#test').onclick = () => global.App.notify('رفيق رمضان', 'ده شكل التذكير. جاهز؟', { tag: 'rc-test' });
   };
 
   /* ================= الإعدادات ================= */
@@ -4928,22 +4922,60 @@ window.RC_DUAS = {
     else App.render();
   };
 
-  /* ---------------- الإشعارات ---------------- */
-  App.notify = async function (title, body) {
-    try {
-      if (!('Notification' in window) || Notification.permission !== 'granted') {
-        UI.toast(title + ' — ' + body);
-        return;
+  /* ---------------- الإشعارات ----------------
+     الأيقونات في جذر الموقع (icon-192.png / icon-512.png) مش في مجلد icons/.
+     الأولوية: service worker (بيشتغل والتطبيق في الخلفية) ← إشعار عادي ← توست جوه التطبيق.
+     ------------------------------------------------------------------ */
+  const NOTIF_ICON = './icon-192.png';
+  const NOTIF_BADGE = './icon-192.png';
+
+  function withTimeout(p, ms) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('timeout')), ms);
+      Promise.resolve(p).then(
+        (v) => { clearTimeout(t); resolve(v); },
+        (e) => { clearTimeout(t); reject(e); }
+      );
+    });
+  }
+
+  App.notify = async function (title, body, opts) {
+    const o = opts || {};
+    const allowed = ('Notification' in window) && Notification.permission === 'granted';
+    const options = {
+      body: body || '',
+      icon: NOTIF_ICON,
+      badge: NOTIF_BADGE,
+      tag: o.tag || ('rc-' + Date.now()),
+      dir: 'rtl',
+      lang: 'ar',
+      data: { url: './' }
+    };
+
+    if (allowed) {
+      // ١) عن طريق الـservice worker — الإشعار بيفضل ظاهر لو الصفحة في الخلفية
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await withTimeout(navigator.serviceWorker.ready, 1500);
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, options);
+            return true;
+          }
+        } catch (e) {
+          console.warn('sw notify', e && e.message);
+        }
       }
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg && reg.showNotification) {
-        reg.showNotification(title, { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'rc-' + Date.now() });
-      } else {
-        new Notification(title, { body, icon: 'icons/icon-192.png' });
+      // ٢) إشعار مباشر من الصفحة
+      try {
+        new Notification(title, options);
+        return true;
+      } catch (e) {
+        console.warn('page notify', e && e.message);
       }
-    } catch (e) {
-      UI.toast(title + ' — ' + body);
     }
+    // ٣) مفيش تصريح (أو المتصفح رفض) → توست جوه التطبيق
+    UI.toast(title + ' — ' + body);
+    return false;
   };
 
   const REM_LABEL = {
@@ -4954,21 +4986,89 @@ window.RC_DUAS = {
     goals: ['أهداف اليوم', 'شوف أهدافك النهاردة.']
   };
 
-  function reminderTick() {
-    const st = Store.settings();
-    const r = st.reminders || {};
-    if (!r.master) return;
-    const now = UI.nowHHMM();
-    Object.keys(r.items || {}).forEach((k) => {
-      const it = r.items[k];
-      if (!it || !it.on || !it.time) return;
-      if (now < it.time) return;
-      if (Store.wasSent('rem:' + k)) return;
-      const [t, b] = REM_LABEL[k] || ['رفيق رمضان', 'تذكير'];
-      App.notify(t, b);
-      Store.markSent('rem:' + k);
-    });
-  }
+  /* محرك التذكيرات
+     - بيشتغل أول ما التطبيق يفتح (ويلحق أي تذكير فات وقته النهاردة)
+     - وكل ٢٥ ثانية بعد كده، وكمان لما التطبيق يرجع للشاشة
+     - كل نوع بيتبعت مرة واحدة في اليوم: التاريخ بيتسجل في نفس إعدادات التطبيق
+       (settings.reminders.items[k].lastFired) فمفيش تكرار بعد إعادة التحميل
+     ------------------------------------------------------------------ */
+  const Reminders = (function () {
+    const firedNow = {};       // حماية زيادة في نفس الجلسة
+    let inFlight = false;
+
+    const dayKey = (k) => UI.todayISO() + ':' + k;
+
+    function itemsState() {
+      const st = Store.settings();
+      const r = st.reminders || { master: false, items: {} };
+      return r;
+    }
+
+    function isFiredToday(k, it) {
+      const today = UI.todayISO();
+      if (it && it.lastFired === today) return true;
+      return !!firedNow[dayKey(k)];
+    }
+
+    // الأنواع المستحقة دلوقتي: مفتوحة + وقتها عدّى + لسه ما اتبعتتش النهاردة
+    function due(now) {
+      const r = itemsState();
+      if (!r.master) return [];
+      const hhmm = now || UI.nowHHMM();
+      const out = [];
+      Object.keys(r.items || {}).forEach((k) => {
+        const it = r.items[k];
+        if (!it || !it.on || !it.time) return;
+        if (String(hhmm) < String(it.time)) return;
+        if (isFiredToday(k, it)) return;
+        out.push(k);
+      });
+      return out;
+    }
+
+    async function run(reason) {
+      if (inFlight) return [];
+      inFlight = true;
+      const sent = [];
+      try {
+        const r = itemsState();
+        if (!r.master) return sent;
+        const hhmm = UI.nowHHMM();
+        const today = UI.todayISO();
+        const keys = Object.keys(r.items || {});
+        for (let n = 0; n < keys.length; n++) {
+          const k = keys[n];
+          const it = r.items[k];
+          if (!it || !it.on || !it.time) continue;
+          if (String(hhmm) < String(it.time)) continue;
+          if (isFiredToday(k, it)) continue;
+
+          firedNow[dayKey(k)] = true;
+          it.lastFired = today;
+          // نسجّل قبل ما نبعت: لو الصفحة اتقفلت في النص، مايتكررش
+          try { await Store.saveSettings({ reminders: r }); } catch (e) { console.warn('rem save', e); }
+
+          const label = REM_LABEL[k] || ['رفيق رمضان', 'تذكير'];
+          try { await App.notify(label[0], label[1], { tag: 'rc-' + k }); } catch (e) { console.warn('rem notify', e); }
+          sent.push(k);
+          await new Promise((res) => setTimeout(res, 250));
+        }
+      } catch (e) {
+        console.warn('reminders', reason, e);
+      } finally {
+        inFlight = false;
+      }
+      return sent;
+    }
+
+    return {
+      run,
+      due,
+      items: itemsState,
+      firedToday(k) { const r = itemsState(); return isFiredToday(k, (r.items || {})[k]); }
+    };
+  })();
+  App.Reminders = Reminders;
 
   /* ---------------- الدخول ---------------- */
   function showAuth(kind) {
@@ -4989,9 +5089,10 @@ window.RC_DUAS = {
     App.booted = true;
     App.route = routeFromHash();
     App.render();
+    // محرك التذكيرات: مرة أول ما يفتح (مع تأخير بسيط عشان الصفحة تخلص رسم) وبعدها كل ٢٥ ثانية
     if (!global.__remTimer) {
-      global.__remTimer = setInterval(reminderTick, 30000);
-      setTimeout(reminderTick, 4000);
+      setTimeout(() => Reminders.run('open'), 1200);
+      global.__remTimer = setInterval(() => Reminders.run('tick'), 25000);
     }
   }
 
@@ -5042,7 +5143,10 @@ window.RC_DUAS = {
     window.addEventListener('online', () => { Store.flush(); chrome(); });
     window.addEventListener('offline', () => { chrome(); UI.toast('أوفلاين — كل حاجة بتتسجل وهتتزامن لوحدها'); });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) { Store.flush(); if (App.booted) chrome(); }
+      if (!document.hidden) {
+        Store.flush();
+        if (App.booted) { chrome(); Reminders.run('visible'); }
+      }
     });
 
     // رابط الدخول السحابي
