@@ -658,7 +658,7 @@ window.RC_CONFIG = {
 
   TZ: 'Africa/Cairo',
   DEFAULT_RAMADAN_START: '2027-02-08',
-  APP_VERSION: '2.7'
+  APP_VERSION: '2.8'
 };
 
 </script>
@@ -8143,7 +8143,7 @@ window.RC_DUAS = {
           <button id="mz-light" aria-label="وضع القراءة">${state.light ? '☾ غامق' : '☀ فاتح'}</button>
         </div>
       </div>
-      <div class="tiny muted" id="mz-swhint" style="text-align:center;margin:8px 0 0;opacity:.85">اسحب بصباعك يمين أو شمال لقلب الصفحة</div>
+      <div class="tiny muted" id="mz-swhint" style="text-align:center;margin:8px 0 0;opacity:.85">اسحب لليمين للصفحة اللي بعدها، وللشمال للّي قبلها</div>
 
       <div class="mz-listen">
         <div class="mz-lrow">
@@ -8292,7 +8292,8 @@ window.RC_DUAS = {
         const dy = t.clientY - tY;
         if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
         didSwipe = true;
-        if (dx < 0) next(); else prev();
+        /* اللي خلص قراءته بيتحرك لليمين: سحب لليمين = الصفحة اللي بعدها */
+        if (dx > 0) next(); else prev();
         setTimeout(() => { didSwipe = false; }, 400);
       }, { passive: true });
     }
