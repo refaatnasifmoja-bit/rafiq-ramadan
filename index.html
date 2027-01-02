@@ -416,6 +416,10 @@ body[data-route="dua"] .sky .photo::after{
 
 /* ---------- المصحف ---------- */
 .mz-list{margin-top:6px}
+.ls-row.playing{background:rgba(216,181,106,.16);border-radius:12px;border-bottom-color:transparent}
+.ls-row.playing .ls-play{color:var(--gold-2)}
+.ls-row.off{opacity:.45}
+.ls-play{flex:0 0 22px;text-align:center;color:var(--muted);font-size:13px}
 .mz-row{display:flex;align-items:center;gap:12px;width:100%;text-align:right;background:none;
   border:0;border-bottom:1px solid var(--line-soft);color:var(--text);padding:11px 2px;
   font-family:inherit;cursor:pointer}
@@ -442,22 +446,31 @@ body[data-route="dua"] .sky .photo::after{
 .mz-fs button{width:40px;height:32px;border-radius:10px;border:1px solid var(--line);
   background:var(--card);color:var(--gold-2);font-family:inherit;font-size:13px;cursor:pointer}
 .mz-fs button:active{background:rgba(216,181,106,.18)}
-.mz-basmala{text-align:center;font-family:'Amiri',serif;color:var(--gold-2);
-  font-size:calc(var(--mz-fs,22px) * .92);line-height:2.1;margin:16px 0 6px;opacity:.95}
-.mz-text{font-family:'Amiri',serif;font-size:var(--mz-fs,22px);line-height:2.4;text-align:justify;
-  text-align-last:center;margin-top:10px;word-spacing:.04em;padding-bottom:8px}
+.mz-basmala{text-align:center;font-family:'Amiri',serif;color:#f6e4bb;
+  font-size:calc(var(--mz-fs,24px) * .92);line-height:2.15;margin:16px 0 6px;opacity:.98}
+.mz-text{font-family:'Amiri',serif;font-size:var(--mz-fs,24px);line-height:2.55;text-align:justify;
+  text-align-last:center;margin-top:10px;word-spacing:.05em;
+  /* ورقة قراءة فاتحة شوية عن الخلفية + حبر دافي أقرب للأبيض
+     + ظل خفيف جدًا بيسمّن حدود الحروف على الخلفية الغامقة */
+  color:#fcf7ec;background:rgba(255,255,255,.055);border:1px solid rgba(216,181,106,.16);
+  border-radius:16px;padding:16px 13px 22px;text-shadow:0 0 1px rgba(255,255,255,.25);
+  touch-action:pan-y}
+.mz-text.light{background:#f7f0de;border-color:#e0cfa6;color:#171006;text-shadow:none}
+.mz-text.light .mz-n{color:#8a6a24}
+.mz-text.light .mz-sname{color:#8a6a24}
+.mz-text.light .mz-basmala{color:#8a6a24}
+.mz-text.light .mz-ay.sel{background:rgba(138,106,36,.16)}
+.mz-text.light .mz-ay.playing{background:rgba(138,106,36,.20);box-shadow:0 0 0 1px rgba(138,106,36,.34)}
 .mz-ay{cursor:pointer;border-radius:8px;padding:1px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .mz-ay.sel{background:rgba(216,181,106,.15);border-radius:4px}
 .mz-ay.hl{animation:mzhl 2.6s ease-out}
 @keyframes mzhl{0%{background:rgba(216,181,106,.42)}100%{background:transparent}}
-.mz-n{color:var(--gold);font-size:.78em;margin:0 .12em;white-space:nowrap;opacity:.95}
+.mz-n{color:#f0d49a;font-size:.8em;margin:0 .12em;white-space:nowrap;opacity:.98}
 .mz-act{position:fixed;left:10px;right:10px;bottom:calc(var(--tab-h) + 10px);z-index:60;
   display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;
   background:rgba(8,17,48,.97);border:1px solid var(--line);box-shadow:var(--shadow)}
 .mz-act[hidden]{display:none}
 .mz-act .grow{flex:1;min-width:0}
-.mz-foot{display:flex;gap:10px;margin:22px 0 12px}
-.mz-foot .btn{flex:1}
 .mz-credit{margin:16px 0 6px}
 
 /* ===== مشغل التلاوة ===== */
@@ -645,7 +658,7 @@ window.RC_CONFIG = {
 
   TZ: 'Africa/Cairo',
   DEFAULT_RAMADAN_START: '2027-02-08',
-  APP_VERSION: '2.3'
+  APP_VERSION: '2.7'
 };
 
 </script>
@@ -7412,9 +7425,11 @@ window.RC_DUAS = {
 (function (global) {
   const V = global.Views = global.Views || {};
   const K_FS = 'rc2.mushaf.fs';
-  const FS_DEF = 22, FS_MIN = 19, FS_MAX = 40;
+  const FS_DEF = 24, FS_MIN = 20, FS_MAX = 46;
+  const K_LIGHT = 'rc2.mushaf.light';
 
-  const state = { view: 'list', page: 1, jump: 0, sel: 0, selS: 0 };
+  const state = { view: 'list', page: 1, jump: 0, sel: 0, selS: 0,
+    light: (function () { try { return localStorage.getItem('rc2.mushaf.light') === '1'; } catch (e) { return false; } })() };
 
   const S = () => (global.RC_CONTENT && global.RC_CONTENT.surahs) || [];
   const nameOf = (n) => { const s = S()[n - 1]; return s ? s[1] : ('سورة ' + n); };
@@ -7492,6 +7507,8 @@ window.RC_DUAS = {
     { id: 'Minshawy_Murattal_128kbps',   name: 'محمد صديق المنشاوي' },
     { id: 'Yasser_Ad-Dussary_128kbps',   name: 'ياسر الدوسري' },
     { id: 'Alafasy_64kbps',              name: 'مشاري العفاسي' },
+    { id: 'mahmoud_ali_al_banna_32kbps', name: 'محمود علي البنا' },
+    { id: 'Muhammad_Ayyoub_128kbps',     name: 'محمد أيوب' },
 
     /* شيوخ تسجيلاتهم سورة سورة عند mp3quran — ملف واحد لكل سورة.
        all:true يعني كل السور متاحة. surahs: السور اللي ليها تسجيل.
@@ -7509,6 +7526,45 @@ window.RC_DUAS = {
       seek: [1, 54, 55, 72, 73, 75, 76, 79, 82, 83, 85, 86, 87, 88, 89, 96, 98, 100]
     }
   ];
+  /* ============================================================
+     قسم الاستماع: السورة كاملة من ملف واحد
+     - كل شيخ هنا اتأكدنا من رابطه: ١١٤ سورة (إلا اللي مكتوب جنبه)،
+       وكل ملف بيرجع audio/mpeg وبيتشغّل جوّه التطبيق من غير أي لينك برّه.
+     - mp3quran لمعظم الشيوخ، وway2quran لعبادة ومسعد وكاسب.
+     ============================================================ */
+  const K_LSREC = 'rc2.listen.reciter';
+  const LISTEN = [
+    { id: 'husary',     name: 'محمود خليل الحصري',   base: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r1/', all: true },
+    { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', base: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/', all: true },
+    { id: 'minshawi',   name: 'محمد صديق المنشاوي',  base: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/', all: true },
+    { id: 'tablawi',    name: 'محمد الطبلاوي',       base: 'https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/', all: true },
+    { id: 'ayyub',      name: 'محمد أيوب',           base: 'https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/', all: true },
+    { id: 'banna',      name: 'محمود علي البنا',     base: 'https://cdn.mp3quran.net/audio/mahmoud-banna/r1/', all: true },
+    { id: 'afasy',      name: 'مشاري العفاسي',       base: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/', all: true },
+    { id: 'yasser',     name: 'ياسر الدوسري',        base: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1/', all: true },
+    { id: 'badr',       name: 'بدر التركي',          base: 'https://cdn.mp3quran.net/audio/badr-turki/r1/', all: true },
+    { id: 'idrees',     name: 'إدريس أبكر',          base: 'https://cdn.mp3quran.net/audio/idrees-abkar/r1/', all: true },
+    /* كاسب: كل السور ما عدا ٩٩ (الزلزلة) — الملف مش موجود على المصدر */
+    { id: 'kaseb',      name: 'أحمد كاسب',           base: 'https://media.way2quran.com/ahmed-kaseb/hafs-an-asim/',
+      surahs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114] },
+    { id: 'obada',      name: 'محمد عبادة',          base: 'https://media.way2quran.com/muhammad-abadh/hafs-an-asim/', all: true },
+    /* مسعد: التسجيل المتاح منه ٢٠ سورة بس — الباقي بيتقال عليه مش متوفر */
+    { id: 'musaad',     name: 'عبد الرحمن مسعد',     base: 'https://media.way2quran.com/abdul-rahman-musaad/hafs-an-asim/',
+      surahs: [11, 15, 17, 25, 32, 49, 67, 73, 78, 87, 88, 93, 94, 95, 100, 101, 107, 112, 113, 114] },
+    /* محمد رفعت: المسجّل منه ٣١ سورة على mp3quran */
+    { id: 'refaat',     name: 'الشيخ محمد رفعت',     base: 'https://cdn.mp3quran.net/audio/muhammad-refaat/r1/',
+      surahs: [1, 10, 11, 12, 17, 18, 19, 20, 48, 54, 55, 56, 69, 72, 73, 75, 76, 77, 78, 79, 81, 82, 83, 85, 86, 87, 88, 89, 96, 98, 100] }
+  ];
+  const lsGet = () => {
+    let v = '';
+    try { v = localStorage.getItem(K_LSREC) || ''; } catch (e) {}
+    return LISTEN.some((r) => r.id === v) ? v : LISTEN[0].id;
+  };
+  const lsSet = (v) => { if (LISTEN.some((r) => r.id === v)) { try { localStorage.setItem(K_LSREC, v); } catch (e) {} } };
+  let REC_OVERRIDE = null;                 /* الشيخ المختار في قسم الاستماع */
+  const curRec = () => REC_OVERRIDE || recOf(recGet());
+  let listenPaint = null;
+
   const AUDIO_BASE = 'https://everyayah.com/data/';
   const MPQ_TIMING = 'https://www.mp3quran.net/api/v3/ayat_timing';
 
@@ -7577,8 +7633,17 @@ window.RC_DUAS = {
   };
 
   /* حالة المشغل — عايشة بره الرسم عشان تفضل شغالة لو الصفحة اتعاد رسمها */
-  const P = { audio: null, surah: 1, ayah: 0, playing: false, loading: false, timer: null, root: null,
-    active: false, mode: 'ayah', src: '', map: null, seekOn: false };
+  const P = { audio: null, el: null, gen: 0, failed: false, surah: 1, ayah: 0, playing: false,
+    loading: false, timer: null, root: null, active: false, mode: 'ayah', src: '', map: null, seekOn: false };
+
+  /* عنصر صوت واحد بيتعاد استخدامه على طول التطبيق.
+     قبل كده كل آية كانت بتعمل Audio جديد، وAndroid WebView بيسيب
+     مشغّل وسائط معلّق لكل عنصر؛ بعد عدد من الآيات التحميل بيفشل
+     (ده اللي حصل في سورة الصافات مع ياسر الدوسري: وقف عند آية ١٠٤). */
+  function pEl() {
+    if (!P.el) { try { P.el = new Audio(); P.el.preload = 'auto'; } catch (e) { P.el = null; } }
+    return P.el;
+  }
 
   const pEls = () => {
     const r = P.root;
@@ -7603,7 +7668,8 @@ window.RC_DUAS = {
         ? ('سورة ' + nameOf(P.surah) + (P.ayah ? ' · آية ' + P.ayah : ' · من الأول'))
         : '';
     }
-    if (e.ps) e.ps.textContent = P.loading ? 'بيحمّل…' : (P.playing ? recName(recGet()) : 'متوقف');
+    if (e.ps) e.ps.textContent = P.loading ? 'بيحمّل…'
+      : (P.failed ? 'الصوت مش راضي يتحمّل · دوس ▶ تاني' : (P.playing ? curRec().name : 'متوقف'));
     if (P.root && P.root.querySelectorAll) {
       P.root.querySelectorAll('.mz-ay.playing').forEach((x) => x.classList.remove('playing'));
       if (on && P.ayah) {
@@ -7624,23 +7690,27 @@ window.RC_DUAS = {
         }
       }
     }
+    if (listenPaint) { try { listenPaint(); } catch (e) {} }
   }
 
   function pKill() {
     clearTimeout(P.timer);
     P.timer = null;
-    if (P.audio) {
-      const a = P.audio;
-      P.audio = null;
+    P.gen++;
+    const a = P.el || P.audio;
+    P.audio = null;
+    if (a) {
       try {
         a.onplaying = a.onended = a.onerror = null;
         a.ontimeupdate = a.onloadedmetadata = null;
         a.pause();
         a.removeAttribute('src');
+        a.load();            /* بيحرّر مشغّل الوسائط في WebView */
       } catch (e) {}
     }
     P.playing = false;
     P.loading = false;
+    P.failed = false;
     P.src = '';
     P.map = null;
     P.seekOn = false;
@@ -7651,6 +7721,7 @@ window.RC_DUAS = {
     pKill();
     P.ayah = 0;
     P.active = false;
+    P.failed = false;
     pPaint();
   }
 
@@ -7669,13 +7740,16 @@ window.RC_DUAS = {
   }
 
   function pFail() {
+    const s = P.surah, a = P.ayah;
     pKill();
-    P.ayah = 0;
-    P.active = false;
+    P.surah = s;
+    P.ayah = a;
+    P.active = true;      /* الشريط يفضل ظاهر وفي زرار ▶ يجرّب تاني */
+    P.failed = true;
     pPaint();
     UI.toast(navigator.onLine === false
       ? 'محتاج نت عشان تسمع التلاوة'
-      : 'الصوت مش راضي يتحمّل — اتأكد من النت وجرب تاني');
+      : 'الصوت مش راضي يتحمّل — دوس ▶ تجرب تاني');
   }
 
   function pScrollTo() {
@@ -7689,9 +7763,10 @@ window.RC_DUAS = {
     s = Math.min(114, Math.max(1, Math.floor(s) || 1));
     const total = countOf(s) || 1;
     a = Math.min(total, Math.max(1, Math.floor(a) || 1));
-    const rec = recOf(recGet());
+    const rec = curRec();
     if (global.UI && global.UI.stopAll) { try { global.UI.stopAll(); } catch (e) {} }
-    if (rec.mode === 'surah') { pPlaySurah(rec, s, a); return; }
+    /* rec.base = ملف لكل سورة (قسم الاستماع)، غير كده آية بآية */
+    if (rec.mode === 'surah' || rec.base) { pPlaySurah(rec, s, a); return; }
     pPlayAyah(s, a);
   }
 
@@ -7711,11 +7786,37 @@ window.RC_DUAS = {
     pPaint();
     if (navigator.onLine === false) { pFail(); return; }
 
-    const au = new Audio();
+    const au = pEl();
+    if (!au) { pFail(); return; }
     P.audio = au;
-    au.preload = 'auto';
+    const g = P.gen;
+    const live = () => g === P.gen && P.audio === au;
+    let tried = 0;
+
+    const arm = () => {
+      clearTimeout(P.timer);
+      /* لو مفيش أي استجابة خلال ٢٠ ثانية: رسالة واضحة بدل زرار ميّت */
+      P.timer = setTimeout(() => {
+        if (live() && !(au.currentTime > 0) && au.readyState < 3) pFail();
+      }, 20000);
+    };
+
+    const start = (url) => {
+      try { au.src = url; au.load(); } catch (e) {}
+      const pr = au.play();
+      if (pr && pr.catch) pr.catch(() => { if (live()) onErr(); });
+      arm();
+    };
+
+    /* محاولة تانية بوصلة جديدة: بتكسر أي نسخة محفوظة غلط على الطريق */
+    const onErr = () => {
+      if (!live()) return;
+      if (tried === 0) { tried++; start(ayahSrc(s, a, recGet()) + '?v=' + Date.now()); return; }
+      pFail();
+    };
+
     au.onplaying = () => {
-      if (P.audio !== au) return;
+      if (!live()) return;
       clearTimeout(P.timer);
       P.timer = null;
       P.loading = false;
@@ -7724,7 +7825,7 @@ window.RC_DUAS = {
       pScrollTo();
     };
     au.onended = () => {
-      if (P.audio !== au) return;
+      if (!live()) return;
       const last = P.ayah;
       const sn = P.surah;
       if (last < countOf(sn)) pPlay(sn, last + 1);
@@ -7735,14 +7836,9 @@ window.RC_DUAS = {
         UI.toast('خلصت سورة ' + nameOf(sn));
       }
     };
-    au.onerror = () => { if (P.audio === au) pFail(); };
-    au.src = ayahSrc(s, a, recGet());
-    const pr = au.play();
-    if (pr && pr.catch) pr.catch(() => { if (P.audio === au) pFail(); });
-    /* لو مفيش أي استجابة خلال ١٥ ثانية: رسالة واضحة بدل زرار ميّت */
-    P.timer = setTimeout(() => {
-      if (P.audio === au && !(au.currentTime > 0) && au.readyState < 3) pFail();
-    }, 15000);
+    au.onerror = onErr;
+
+    start(ayahSrc(s, a, recGet()));
   }
 
   /* تلاوة السورة من ملف واحد: بنحمّل الملف مرة واحدة، وبنروح للآية اللي اتضغطت
@@ -7785,16 +7881,18 @@ window.RC_DUAS = {
     pPaint();
     if (navigator.onLine === false) { pFail(); return; }
 
-    const au = new Audio();
+    const au = pEl();
+    if (!au) { pFail(); return; }
     P.audio = au;
-    au.preload = 'auto';
+    const g = P.gen;
+    const live = () => g === P.gen && P.audio === au;
     au.onloadedmetadata = () => {
-      if (P.audio !== au) return;
+      if (!live()) return;
       const seg = (P.seekOn && P.map) ? segOf(P.map, a) : null;
       if (seg) { try { au.currentTime = seg.s; } catch (e) {} }
     };
     au.onplaying = () => {
-      if (P.audio !== au) return;
+      if (!live()) return;
       clearTimeout(P.timer);
       P.timer = null;
       P.loading = false;
@@ -7802,7 +7900,7 @@ window.RC_DUAS = {
       pPaint();
     };
     au.ontimeupdate = () => {
-      if (P.audio !== au || !P.seekOn || !P.map) return;
+      if (!live() || !P.seekOn || !P.map) return;
       const t = au.currentTime;
       const last = P.map[P.map.length - 1];
       if (t >= last.e) {
@@ -7816,8 +7914,9 @@ window.RC_DUAS = {
       const cur = ayahAt(P.map, t);
       if (cur !== P.ayah) { P.ayah = cur; pPaint(); pScrollTo(); }
     };
+    let triedS = 0;
     au.onerror = () => {
-      if (P.audio !== au) return;
+      if (!live()) return;
       /* ٤ = الملف نفسه مش موجود/مش مدعوم — غير كده المشكلة في النت */
       if (au.error && au.error.code === 4) {
         NOAUD[rec.id + ':' + s] = true;
@@ -7827,10 +7926,17 @@ window.RC_DUAS = {
         try { if (global.App && global.App.render) global.App.render(); } catch (e) {}
         return;
       }
+      if (triedS === 0) {
+        triedS++;
+        try { au.src = url + '?v=' + Date.now(); au.load(); } catch (e) {}
+        const pr2 = au.play();
+        if (pr2 && pr2.catch) pr2.catch(() => { if (live()) pFail(); });
+        return;
+      }
       pFail();
     };
     au.onended = () => {
-      if (P.audio !== au) return;
+      if (!live()) return;
       const sn = P.surah;
       const lastA = P.map ? P.map[P.map.length - 1].a : P.ayah;
       pKill();
@@ -7840,11 +7946,11 @@ window.RC_DUAS = {
     };
     /* لو مفيش أي استجابة خلال ٢٠ ثانية: رسالة واضحة بدل زرار ميّت */
     P.timer = setTimeout(() => {
-      if (P.audio === au && !(au.currentTime > 0) && au.readyState < 3) pFail();
+      if (live() && !(au.currentTime > 0) && au.readyState < 3) pFail();
     }, 20000);
 
     (seekOk ? loadTiming(rec, s) : Promise.resolve(null)).then((map) => {
-      if (P.audio !== au) return;
+      if (!live()) return;
       P.map = map;
       P.seekOn = !!(seekOk && map);
       if (seekOk && !map) {
@@ -7852,9 +7958,9 @@ window.RC_DUAS = {
         UI.toast('توقيتات الآيات مش متاحة دلوقتي — هنشغّل السورة من الأول');
         pPaint();
       }
-      au.src = url;
+      try { au.src = url; au.load(); } catch (e) {}
       const pr = au.play();
-      if (pr && pr.catch) pr.catch(() => { if (P.audio === au) pFail(); });
+      if (pr && pr.catch) pr.catch(() => { if (live()) pFail(); });
     });
   }
 
@@ -7917,6 +8023,17 @@ window.RC_DUAS = {
     root.innerHTML = `
       <div class="section-head"><h2>المصحف</h2><span class="tiny muted">١١٤ سورة · ٦٠٤ صفحة</span></div>
 
+      <button class="card mz-cont" id="mz-listen-open" style="margin-bottom:10px">
+        <div class="row between">
+          <div>
+            <div class="tiny" style="color:var(--gold)">قسم الاستماع</div>
+            <div style="font-weight:600;font-size:14.5px;margin-top:2px">اسمع السورة كاملة</div>
+            <div class="tiny muted">${UI.ar(LISTEN.length)} شيخ · السورة كلها ورا بعض</div>
+          </div>
+          <span class="pill gold">افتح ›</span>
+        </div>
+      </button>
+
       ${okBm ? `
       <button class="card mz-cont" id="mz-continue">
         <div class="row between">
@@ -7953,6 +8070,8 @@ window.RC_DUAS = {
 
     const cont = root.querySelector('#mz-continue');
     if (cont) cont.onclick = () => global.openMushaf(bm.surah, bm.ayah);
+    const lsOpen = root.querySelector('#mz-listen-open');
+    if (lsOpen) lsOpen.onclick = () => { pStop(); REC_OVERRIDE = null; state.view = 'listen'; global.App.render(); };
     root.querySelectorAll('[data-s]').forEach((b) => {
       b.onclick = () => global.openMushaf(Number(b.dataset.s), 0);
     });
@@ -7973,6 +8092,7 @@ window.RC_DUAS = {
 
   function renderPage(root) {
     P.root = root;
+    REC_OVERRIDE = null;
     const p = Math.min(PAGES_N(), Math.max(1, Math.round(Number(state.page) || 1)));
     state.page = p;
     const items = pageAyahs(p);
@@ -8009,12 +8129,10 @@ window.RC_DUAS = {
 
     root.innerHTML = `
       <div class="mz-head">
-        <button class="mz-nav" id="mz-prev" aria-label="الصفحة السابقة" ${p <= 1 ? 'disabled' : ''}><span dir="ltr">→</span></button>
         <div class="mz-ht">
           <div class="mz-hn">${UI.esc(surahNamesOn(items))}</div>
           <div class="tiny muted">الجزء ${UI.ar(juz)} · صفحة ${UI.ar(p)} من ${UI.ar(PAGES_N())}</div>
         </div>
-        <button class="mz-nav" id="mz-next" aria-label="الصفحة التالية" ${p >= PAGES_N() ? 'disabled' : ''}><span dir="ltr">←</span></button>
       </div>
 
       <div class="mz-tools">
@@ -8022,8 +8140,10 @@ window.RC_DUAS = {
         <div class="mz-fs">
           <button id="mz-fs-minus" aria-label="خط أصغر">أ−</button>
           <button id="mz-fs-plus" aria-label="خط أكبر">أ+</button>
+          <button id="mz-light" aria-label="وضع القراءة">${state.light ? '☾ غامق' : '☀ فاتح'}</button>
         </div>
       </div>
+      <div class="tiny muted" id="mz-swhint" style="text-align:center;margin:8px 0 0;opacity:.85">اسحب بصباعك يمين أو شمال لقلب الصفحة</div>
 
       <div class="mz-listen">
         <div class="mz-lrow">
@@ -8036,21 +8156,9 @@ window.RC_DUAS = {
         <div class="tiny muted" id="mz-hint" style="margin-top:6px"></div>
       </div>
 
-      <div class="mz-text" id="mz-text">${body}</div>
+      <div class="mz-text${state.light ? ' light' : ''}" id="mz-text">${body}</div>
 
       ${nextJuz > juz ? `<div class="mz-jend">خلصت الجزء ${UI.ar(juz)} — الجزء ${UI.ar(nextJuz)} يبدأ من صفحة ${UI.ar(p + 1)}</div>` : ''}
-
-      <div class="mz-foot">
-        <button class="btn ghost" id="mz-prev2" ${p <= 1 ? 'disabled' : ''}><span dir="ltr">→</span> السابقة</button>
-        <button class="btn gold" id="mz-next2" ${p >= PAGES_N() ? 'disabled' : ''}>التالية <span dir="ltr">←</span></button>
-      </div>
-
-      <div class="mz-jump">
-        <span class="tiny muted">انتقل لصفحة</span>
-        <input id="mz-jp" type="number" inputmode="numeric" min="1" max="${PAGES_N()}" value="${p}" dir="ltr" aria-label="رقم الصفحة">
-        <span class="tiny muted">من ${UI.ar(PAGES_N())}</span>
-        <button class="btn sm ghost" id="mz-jgo">روح</button>
-      </div>
 
       <div class="mz-act" id="mz-act" hidden>
         <span class="grow tiny">آية <b id="mz-sel">—</b> · <span id="mz-sel-s">—</span></span>
@@ -8115,6 +8223,7 @@ window.RC_DUAS = {
 
     root.querySelectorAll('.mz-ay').forEach((el) => {
       el.onclick = () => {
+        if (didSwipe) { didSwipe = false; return; }
         const a = Number(el.dataset.a);
         const s = Number(el.dataset.s);
         const same = (state.sel === a && state.selS === s);
@@ -8169,10 +8278,33 @@ window.RC_DUAS = {
     ['#mz-prev', '#mz-prev2'].forEach((q) => { const e = root.querySelector(q); if (e) e.onclick = prev; });
     ['#mz-next', '#mz-next2'].forEach((q) => { const e = root.querySelector(q); if (e) e.onclick = next; });
 
-    const jp = root.querySelector('#mz-jp');
-    const doJump = () => goPage(jp.value);
-    root.querySelector('#mz-jgo').onclick = doJump;
-    jp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); jp.blur(); doJump(); } };
+    /* ---- قلب الصفحة بالسحب ---- */
+    const zone = root.querySelector('#mz-text');
+    let tX = 0, tY = 0, didSwipe = false;
+    if (zone) {
+      zone.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        tX = t.clientX; tY = t.clientY; didSwipe = false;
+      }, { passive: true });
+      zone.addEventListener('touchend', (e) => {
+        const t = e.changedTouches[0];
+        const dx = t.clientX - tX;
+        const dy = t.clientY - tY;
+        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        didSwipe = true;
+        if (dx < 0) next(); else prev();
+        setTimeout(() => { didSwipe = false; }, 400);
+      }, { passive: true });
+    }
+
+    /* ---- وضع القراءة الفاتح (اختياري، الشكل الغامق هو الأصل) ---- */
+    const lightBtn = root.querySelector('#mz-light');
+    if (lightBtn) lightBtn.onclick = () => {
+      state.light = !state.light;
+      try { localStorage.setItem(K_LIGHT, state.light ? '1' : ''); } catch (e) {}
+      root.querySelector('#mz-text').classList.toggle('light', !!state.light);
+      lightBtn.textContent = state.light ? '☾ غامق' : '☀ فاتح';
+    };
 
     root.querySelector('#mz-index').onclick = () => {
       pStop();
@@ -8202,8 +8334,98 @@ window.RC_DUAS = {
     }
   }
 
+  /* ================= قسم الاستماع ================= */
+  function renderListen(root) {
+    P.root = root;
+    const cur = LISTEN.filter((r) => r.id === lsGet())[0] || LISTEN[0];
+    const rows = S().map((s) => {
+      const n = s[0];
+      const ok = !cur.surahs || cur.surahs.indexOf(n) >= 0;
+      return `<button class="mz-row ls-row${ok ? '' : ' off'}" data-s="${n}"${ok ? '' : ' disabled'}>
+        <span class="mz-badge">${UI.ar(n)}</span>
+        <span class="grow"><span class="mz-name">${UI.esc(s[1])}</span>
+          <span class="tiny muted">${UI.ar(s[2])} آية${ok ? '' : ' · التسجيل مش متوفر'}</span></span>
+        <span class="ls-play">${ok ? '▶' : '—'}</span>
+      </button>`;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="section-head"><h2>الاستماع</h2><span class="tiny muted">السورة كاملة</span></div>
+      <p class="tiny muted" style="margin:0 2px 10px;line-height:1.85">اختار الشيخ، وبعدين دوس على أي سورة تسمعها كاملة. محتاج نت.</p>
+
+      <div class="mz-tools" style="margin-top:0">
+        <button class="btn sm ghost" id="ls-back">☰ السور والأجزاء</button>
+        <span class="tiny muted">${UI.ar(LISTEN.length)} شيخ</span>
+      </div>
+
+      <div class="mz-listen" style="margin-top:10px">
+        <div class="mz-lrow">
+          <select id="ls-reciter" aria-label="الشيخ">
+            ${LISTEN.map((r) => `<option value="${r.id}"${r.id === cur.id ? ' selected' : ''}>${UI.esc(r.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="tiny muted" id="ls-hint" style="margin-top:6px"></div>
+      </div>
+
+      <div class="mz-list" style="margin-top:12px">${rows}</div>
+
+      <div class="mz-player" id="mz-player" hidden>
+        <button class="mz-pp" id="mz-pp" aria-label="تشغيل أو وقف">▶</button>
+        <div class="grow">
+          <div class="mz-pl" id="mz-pl"></div>
+          <div class="mz-ps" id="mz-ps"></div>
+        </div>
+        <button class="icon-btn" id="mz-px" aria-label="إغلاق المشغل">✕</button>
+      </div>
+    `;
+
+    const hint = root.querySelector('#ls-hint');
+    const paintHint = () => {
+      const has = cur.surahs ? cur.surahs.length : 114;
+      hint.textContent = cur.surahs
+        ? ('المتاح من ' + cur.name + ': ' + UI.ar(has) + ' سورة — الباقي مش مسجّل عنده.')
+        : ('كل السور الـ١١٤ متاحة لـ' + cur.name + '.');
+    };
+    paintHint();
+
+    const sel = root.querySelector('#ls-reciter');
+    sel.onchange = () => { lsSet(sel.value); pStop(); global.App.render(); };
+
+    root.querySelector('#ls-back').onclick = () => { pStop(); REC_OVERRIDE = null; state.view = 'list'; global.App.render(); };
+
+    root.querySelectorAll('.ls-row').forEach((b) => {
+      if (b.disabled) return;
+      b.onclick = () => {
+        REC_OVERRIDE = cur;
+        pPlay(Number(b.dataset.s), 0);
+        paintListen();
+      };
+    });
+
+    const pp = root.querySelector('#mz-pp');
+    if (pp) pp.onclick = () => {
+      if (P.playing) pPause();
+      else if (P.audio) pResume();
+      else pPlay(P.surah || 1, 0);
+    };
+    const px = root.querySelector('#mz-px');
+    if (px) px.onclick = () => { pStop(); paintListen(); };
+
+    listenPaint = paintListen;
+    pPaint();
+    paintListen();
+  }
+
+  function paintListen() {
+    if (!P.root || !P.root.querySelectorAll) return;
+    P.root.querySelectorAll('.ls-row').forEach((b) => {
+      b.classList.toggle('playing', !!P.active && Number(b.dataset.s) === P.surah);
+    });
+  }
+
   V.mushaf = function (root) {
     if (state.view === 'page') renderPage(root);
+    else if (state.view === 'listen') renderListen(root);
     else renderList(root);
   };
 
