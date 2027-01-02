@@ -645,7 +645,7 @@ window.RC_CONFIG = {
 
   TZ: 'Africa/Cairo',
   DEFAULT_RAMADAN_START: '2027-02-08',
-  APP_VERSION: '2.2'
+  APP_VERSION: '2.3'
 };
 
 </script>
@@ -7057,9 +7057,119 @@ window.RC_DUAS = {
     return false;
   }
 
+  /* ============================================================
+     اسم واحد = سطر واحد في الترتيب
+     الاسم بيتقارن بعد التنظيف: مسافات زيادة، تشكيل، تطويل،
+     أ/إ/آ → ا، ى → ي، ة → ه.
+     لو نفس الاسم ليه أكتر من صف (جهاز قديم، جلسة قبل التحديث،
+     أو حد سجل نفس الاسم قبل التحديث)، السطر بيظهر مرة واحدة:
+     الدرجات بتتجمع لو الأيام مختلفة، وبتاخد الأعلى لو نفس اليوم
+     متكرر — عشان مايتضاعفوش.
+     ============================================================ */
+  function normName(v) {
+    return String(v || '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0626/g, '\u064A')
+      .replace(/\u0624/g, '\u0648')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  const rowScore = (r) => (Number(r && r.total) || 0) + (Number(r && r.final_score) || 0);
+  const numOr0 = (v) => Number(v) || 0;
+
+  function mergeRows(a, b) {
+    const base = rowScore(b) > rowScore(a) ? b : a;
+    const other = base === a ? b : a;
+    const jb = Array.isArray(base.juz) ? base.juz : [];
+    const jo = Array.isArray(other.juz) ? other.juz : [];
+    const shareDay = jo.some((d) => jb.indexOf(d) >= 0);
+    const out = Object.assign({}, base);
+    out.total = shareDay ? Math.max(numOr0(a.total), numOr0(b.total)) : numOr0(a.total) + numOr0(b.total);
+    out.answered = shareDay ? Math.max(numOr0(a.answered), numOr0(b.answered)) : numOr0(a.answered) + numOr0(b.answered);
+    out.juz = jb.concat(jo).filter((v, i, arr) => arr.indexOf(v) === i);
+    out.final_score = Math.max(numOr0(a.final_score), numOr0(b.final_score));
+    out.final_total = numOr0(base.final_total) || numOr0(other.final_total);
+    out.name = base.name;
+    out.user_id = base.user_id;
+    out._n = (numOr0(a._n) || 1) + (numOr0(b._n) || 1);
+    return out;
+  }
+
+  function mergeByName(rows) {
+    const map = new Map();
+    rows.forEach((r) => {
+      const k = normName(r.name) || 'بدون اسم';
+      const cur = map.get(k);
+      map.set(k, cur ? mergeRows(cur, r) : Object.assign({}, r, { _n: 1 }));
+    });
+    const out = Array.from(map.values());
+    out.sort((x, y) => rowScore(y) - rowScore(x));
+    return out;
+  }
+
+  /* كل الصفوف (كل المواسم) — عشان الاسم يبقى محجوز مرة واحدة بس */
+  async function allRows(h) {
+    const r = await fetch(base('/rest/v1/scores?select=user_id,name,total,answered,juz,updated_at&limit=1000'), { headers: h });
+    if (!r.ok) return null;
+    let body = null;
+    try { body = await r.json(); } catch (e) { body = null; }
+    return Array.isArray(body) ? body : null;
+  }
+
   global.Scores = {
     uid() { const s = readSess(); return s ? s.uid : ''; },
     ready() { return !!(CFG().SUPABASE_URL && akey()); },
+
+    /* هل الاسم متاخد؟ free = فاضي، mine = صفك انت، taken = حد تاني،
+       unknown = مش عارفين (مفيش نت أو الجدول مش موجود) — في الحالة دي
+       بنسيب التسجيل يكمل زي الأول بدل ما نقفل الباب على حد. */
+    async checkName(nm) {
+      const want = normName(nm);
+      if (!want) return { state: 'free' };
+      try {
+        const s = await session();
+        const h = { apikey: akey(), Authorization: 'Bearer ' + s.token };
+        const rows = await allRows(h);
+        if (!rows) return { state: 'unknown' };
+        const hit = rows.filter((r) => normName(r.name) === want);
+        if (!hit.length) return { state: 'free' };
+        if (hit.some((r) => r.user_id === s.uid)) return { state: 'mine', rows: hit };
+        return { state: 'taken', rows: hit };
+      } catch (e) { return { state: 'unknown' }; }
+    },
+
+    /* تغيير الاسم بعد التسجيل: بيتكتب على صفك انت بس (مش على people
+       عشان رقمك ما يتمسحش). */
+    async rename(nm) {
+      if (!this.ready()) return false;
+      const nmSafe = (nm || '').trim().slice(0, 40) || 'بدون اسم';
+      try {
+        const s = await session();
+        const h = { apikey: akey(), Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' };
+        const prev = await myRow(h, s.uid);
+        const row = {
+          user_id: s.uid, season: Season.now(), name: nmSafe,
+          total: Number(prev && prev.total) || 0,
+          answered: Number(prev && prev.answered) || 0,
+          juz: Array.isArray(prev && prev.juz) ? prev.juz : [],
+          updated_at: new Date().toISOString()
+        };
+        const ok = await upsert(h, row);
+        try {
+          await fetch(base('/rest/v1/scores?user_id=eq.' + s.uid), {
+            method: 'PATCH',
+            headers: Object.assign({}, h, { Prefer: 'return=minimal' }),
+            body: JSON.stringify({ name: nmSafe, updated_at: new Date().toISOString() })
+          });
+        } catch (e) {}
+        return ok;
+      } catch (e) { return false; }
+    },
 
     async push(day, juz, score, total) {
       if (!this.ready()) return false;
@@ -7147,13 +7257,14 @@ window.RC_DUAS = {
       if (!this.ready()) return { ok: false, reason: 'no-config', rows: [] };
       const sn = Season.now();
       const lim = limit || 50;
+      const fetchLim = Math.max(lim, 300);
       const FULL = 'name,total,answered,juz,updated_at,user_id,final_score,final_total';
       const BASE = 'name,total,answered,juz,updated_at,user_id';
       try {
         const s = await session();
         const h = { apikey: akey(), Authorization: 'Bearer ' + s.token };
         const get = async (sel, extra) => {
-          const r = await fetch(base('/rest/v1/scores?select=' + sel + '&order=total.desc&limit=' + lim + (extra || '')), { headers: h });
+          const r = await fetch(base('/rest/v1/scores?select=' + sel + '&order=total.desc&limit=' + fetchLim + (extra || '')), { headers: h });
           let body = null;
           try { body = await r.json(); } catch (e) { body = null; }
           return { ok: r.ok, status: r.status, body: body };
@@ -7164,8 +7275,9 @@ window.RC_DUAS = {
         };
         const done = (a, hasFinal, hasSeason) => {
           const rows = Array.isArray(a.body) ? a.body : [];
-          rows.sort((x, y) => ((Number(y.total) || 0) + (Number(y.final_score) || 0)) - ((Number(x.total) || 0) + (Number(x.final_score) || 0)));
-          return { ok: true, rows: rows, hasFinal: !!hasFinal, hasSeason: !!hasSeason };
+          rows.sort((x, y) => rowScore(y) - rowScore(x));
+          const uniq = mergeByName(rows).slice(0, lim);
+          return { ok: true, rows: uniq, hasFinal: !!hasFinal, hasSeason: !!hasSeason };
         };
         const missing = (a, col) => a.status === 400 && errOf(a).indexOf(col) >= 0;
 
@@ -7228,6 +7340,7 @@ window.RC_DUAS = {
             <input class="input" id="b-name" placeholder="اسمك اللي يبان في الترتيب" value="${UI.esc(name())}" style="flex:1">
             <button class="btn sm gold" id="b-save">احفظ</button>
           </div>
+          <p class="tiny muted" id="b-name-msg" style="margin:8px 2px 0;line-height:1.8"></p>
         </section>
 
         <section class="card" style="margin-top:12px">
@@ -7254,8 +7367,23 @@ window.RC_DUAS = {
       `;
       root.querySelector('#b-save').onclick = async () => {
         const v = (root.querySelector('#b-name').value || '').trim().slice(0, 40);
+        const btn = root.querySelector('#b-save');
+        const line = root.querySelector('#b-name-msg');
         if (v.length < 2) { UI.toast('اكتب اسم من حرفين على الأقل'); return; }
+        if (btn.disabled) return;
+        btn.disabled = true; btn.textContent = '…';
+        if (line) line.textContent = '';
+        let chk = null;
+        try { chk = await global.Scores.checkName(v); } catch (e) { chk = null; }
+        if (chk && chk.state === 'taken') {
+          btn.disabled = false; btn.textContent = 'احفظ';
+          if (line) line.textContent = 'الاسم ده موجود. اختار اسم تاني.';
+          UI.toast('الاسم ده موجود');
+          return;
+        }
         await Store.saveProfile(v);
+        try { await global.Scores.rename(v); } catch (e) {}
+        btn.disabled = false; btn.textContent = 'احفظ';
         UI.toast('اتحفظ اسمك');
         V._board = { rows: null, state: 'idle', msg: '' };
         global.App.render();
@@ -8475,6 +8603,10 @@ window.RC_DUAS = {
           </div>
           <button class="btn gold block" id="reg-save" style="margin-top:8px">يلا نبدأ</button>
           <p class="tiny muted" id="reg-msg" style="margin:10px 0 0;line-height:1.8"></p>
+          <div id="reg-choice" style="display:none;margin-top:4px">
+            <button class="btn ghost block sm" id="reg-other">اختار اسم تاني</button>
+            <button class="btn gold block sm" id="reg-cont" style="margin-top:8px">كمّل بالاسم ده</button>
+          </div>
         </section>
         <p class="tiny muted center" style="margin:14px 0 0">تقدر تغيّر اسمك بعدين من «الترتيب».</p>
       </div>`;
@@ -8486,10 +8618,10 @@ window.RC_DUAS = {
     phoneInp.value = phoneOf();
     setTimeout(() => { try { nameInp.focus(); } catch (e) {} }, 250);
 
-    el.querySelector('#reg-save').onclick = async () => {
-      const nm = (nameInp.value || '').trim().slice(0, 40);
-      const ph = (phoneInp.value || '').trim().slice(0, 20);
-      if (nm.length < 2) { msg.textContent = 'اكتب اسمك (حرفين على الأقل).'; return; }
+    const choice = el.querySelector('#reg-choice');
+    let busy = false;
+
+    const finish = async (nm, ph) => {
       msg.textContent = 'بنحفظ…';
       await Store.saveProfile(nm);
       savePhone(ph);
@@ -8503,6 +8635,48 @@ window.RC_DUAS = {
       shown = false;
       UI.toast(joined ? ('أهلاً يا ' + nm) : 'اتسجلت على جهازك — الترتيب هينضم أول ما النت يرجع');
       if (global.App && global.App.booted) global.App.render();
+    };
+
+    const saveBtn = el.querySelector('#reg-save');
+
+    el.querySelector('#reg-other').onclick = () => {
+      choice.style.display = 'none';
+      saveBtn.style.display = '';
+      nameInp.value = '';
+      msg.textContent = 'اكتب اسم تاني.';
+      try { nameInp.focus(); } catch (e) {}
+    };
+
+    el.querySelector('#reg-cont').onclick = () => {
+      if (busy) return;
+      const nm = (nameInp.value || '').trim().slice(0, 40);
+      const ph = (phoneInp.value || '').trim().slice(0, 20);
+      if (nm.length < 2) { msg.textContent = 'اكتب اسمك (حرفين على الأقل).'; return; }
+      busy = true;
+      finish(nm, ph);
+    };
+
+    el.querySelector('#reg-save').onclick = async () => {
+      if (busy) return;
+      const nm = (nameInp.value || '').trim().slice(0, 40);
+      const ph = (phoneInp.value || '').trim().slice(0, 20);
+      if (nm.length < 2) { msg.textContent = 'اكتب اسمك (حرفين على الأقل).'; return; }
+      busy = true;
+      choice.style.display = 'none';
+      msg.textContent = 'بنتأكد من الاسم…';
+      const online = (typeof navigator === 'undefined') || navigator.onLine !== false;
+      let chk = null;
+      if (online && global.Scores && global.Scores.checkName) {
+        try { chk = await global.Scores.checkName(nm); } catch (e) { chk = null; }
+      }
+      if (chk && chk.state === 'taken') {
+        busy = false;
+        msg.innerHTML = '<b style="color:var(--gold-2)">الاسم ده موجود</b><br>اختار اسم تاني، أو كمّل بالاسم ده — درجاتك هتتحسب مع الاسم ده في الترتيب.';
+        saveBtn.style.display = 'none';
+        choice.style.display = 'block';
+        return;
+      }
+      await finish(nm, ph);
     };
   }
 
