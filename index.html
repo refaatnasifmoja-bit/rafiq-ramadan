@@ -114,6 +114,9 @@ button{font-family:inherit}
 .app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 14px calc(var(--tab-h) + 26px);
   min-height:100vh}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 2px 10px}
+/* صفحة المصحف: التاريخ والتحية وحالة الجهاز مش محتاجينها وقت القراءة */
+body[data-route="mushaf"] .topbar{display:none}
+body[data-route="mushaf"] .app{padding-top:14px}
 .tb-hijri{font-size:12px;color:var(--gold);letter-spacing:.3px}
 .tb-greet{font-size:15px;font-weight:600}
 .sync-pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line-soft);
@@ -447,8 +450,8 @@ body[data-route="dua"] .sky .photo::after{
   background:var(--card);color:var(--gold-2);font-family:inherit;font-size:13px;cursor:pointer}
 .mz-fs button:active{background:rgba(216,181,106,.18)}
 .mz-basmala{text-align:center;font-family:'Amiri',serif;color:#f6e4bb;
-  font-size:calc(var(--mz-fs,24px) * .92);line-height:2.15;margin:16px 0 6px;opacity:.98}
-.mz-text{font-family:'Amiri',serif;font-size:var(--mz-fs,24px);line-height:2.55;text-align:justify;
+  font-size:calc(var(--mz-fs,22px) * .92);line-height:2.15;margin:16px 0 6px;opacity:.98}
+.mz-text{font-family:'Amiri',serif;font-size:var(--mz-fs,22px);line-height:2.55;text-align:justify;
   text-align-last:center;margin-top:10px;word-spacing:.05em;
   /* ورقة قراءة فاتحة شوية عن الخلفية + حبر دافي أقرب للأبيض
      + ظل خفيف جدًا بيسمّن حدود الحروف على الخلفية الغامقة */
@@ -658,7 +661,7 @@ window.RC_CONFIG = {
 
   TZ: 'Africa/Cairo',
   DEFAULT_RAMADAN_START: '2027-02-08',
-  APP_VERSION: '2.8'
+  APP_VERSION: '3.1'
 };
 
 </script>
@@ -7425,7 +7428,7 @@ window.RC_DUAS = {
 (function (global) {
   const V = global.Views = global.Views || {};
   const K_FS = 'rc2.mushaf.fs';
-  const FS_DEF = 24, FS_MIN = 20, FS_MAX = 46;
+  const FS_DEF = 22, FS_MIN = 20, FS_MAX = 44;
   const K_LIGHT = 'rc2.mushaf.light';
 
   const state = { view: 'list', page: 1, jump: 0, sel: 0, selS: 0,
@@ -8143,7 +8146,6 @@ window.RC_DUAS = {
           <button id="mz-light" aria-label="وضع القراءة">${state.light ? '☾ غامق' : '☀ فاتح'}</button>
         </div>
       </div>
-      <div class="tiny muted" id="mz-swhint" style="text-align:center;margin:8px 0 0;opacity:.85">اسحب لليمين للصفحة اللي بعدها، وللشمال للّي قبلها</div>
 
       <div class="mz-listen">
         <div class="mz-lrow">
@@ -8192,10 +8194,9 @@ window.RC_DUAS = {
         na.textContent = has ? '' : noAudioMsg(rc);
       }
       if (hint) {
-        hint.textContent = !has
-          ? 'اختار قارئ تاني من فوق، أو سورة تانية.'
-          : (seek ? 'دوس على أي آية تسمعها من مكانها، وبيكمّل لوحده. محتاج نت.'
-                  : 'توقيتات الآيات مش متاحة للسورة دي — التشغيل من أول السورة. محتاج نت.');
+        /* سطر الحالة بس — مفيش شرح طريقة الاستخدام */
+        hint.textContent = (!has || seek) ? '' : 'توقيتات الآيات مش متاحة للسورة دي — التشغيل من أول السورة.';
+        hint.style.display = hint.textContent ? '' : 'none';
       }
     };
     listenState();
@@ -8292,8 +8293,8 @@ window.RC_DUAS = {
         const dy = t.clientY - tY;
         if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
         didSwipe = true;
-        /* اللي خلص قراءته بيتحرك لليمين: سحب لليمين = الصفحة اللي بعدها */
-        if (dx > 0) next(); else prev();
+        /* سحب للشمال = الصفحة اللي بعدها، ولليمين = اللي قبلها */
+        if (dx < 0) next(); else prev();
         setTimeout(() => { didSwipe = false; }, 400);
       }, { passive: true });
     }
@@ -8352,7 +8353,6 @@ window.RC_DUAS = {
 
     root.innerHTML = `
       <div class="section-head"><h2>الاستماع</h2><span class="tiny muted">السورة كاملة</span></div>
-      <p class="tiny muted" style="margin:0 2px 10px;line-height:1.85">اختار الشيخ، وبعدين دوس على أي سورة تسمعها كاملة. محتاج نت.</p>
 
       <div class="mz-tools" style="margin-top:0">
         <button class="btn sm ghost" id="ls-back">☰ السور والأجزاء</button>
